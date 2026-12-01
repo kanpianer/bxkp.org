@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-22",
+  "updatedAt": "2026-12-01",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -220,7 +220,7 @@
     {
       "name": "4K-HDHub",
       "main_url": "https://4khdhub.one",
-      "backup_url": "https://hdhub4u.fast",
+      "backup_url": "https://hdhub4u.hot",
       "tags": [
         "网盘",
         "夸克"
@@ -357,6 +357,16 @@
       "desc": "界面纯净极简的磁力链接与BT种子搜索引擎"
     },
     {
+      "name": "BTDigg",
+      "main_url": "https://zh.btdig.com",
+      "backup_url": "http://twitter.com/btdigg",
+      "tags": [
+        "BT"
+      ],
+      "isHidden": false,
+      "desc": "热门种子索引"
+    },
+    {
       "name": "磁力帝",
       "main_url": "https://cldcld.cc",
       "backup_url": "https://cldcld.top",
@@ -365,6 +375,48 @@
       ],
       "isHidden": false,
       "desc": "磁力搜索引擎，更新速度快"
+    },
+    {
+      "name": "1337X",
+      "main_url": "https://1337x.to/",
+      "backup_url": "https://1337x-status.org/",
+      "tags": [
+        "BT",
+        "全球顶尖"
+      ],
+      "isHidden": false,
+      "desc": "全球知名BT种子站，欧美全季美剧与蓝光电影最全"
+    },
+    {
+      "name": "Black Hole Bay",
+      "main_url": "https://theblackholebay.lol",
+      "backup_url": "https://discord.gg/Qb2GQqW3Uq",
+      "tags": [
+        "BT"
+      ],
+      "isHidden": false,
+      "desc": "BT聚合网站。"
+    },
+    {
+      "name": "EXT",
+      "main_url": "https://ext.to/",
+      "backup_url": "https://search.extto.com/",
+      "tags": [
+        "BT"
+      ],
+      "isHidden": false,
+      "desc": "大型磁力元搜索引擎"
+    },
+    {
+      "name": "YTS",
+      "main_url": "https://yts.pw",
+      "backup_url": "https://gosites.org/yts",
+      "tags": [
+        "BT",
+        "小体积高清"
+      ],
+      "isHidden": false,
+      "desc": "专注极高压缩比的 720p/1080p/4K 蓝光电影种子"
     },
     {
       "name": "FileMood",
@@ -387,41 +439,9 @@
       "desc": "纯净BT索引站"
     },
     {
-      "name": "1337X",
-      "main_url": "https://1337x.to/",
-      "backup_url": "https://1337x-status.org/",
-      "tags": [
-        "BT",
-        "全球顶尖"
-      ],
-      "isHidden": false,
-      "desc": "全球知名BT种子站，欧美全季美剧与蓝光电影最全"
-    },
-    {
-      "name": "YTS",
-      "main_url": "https://yts.gg",
-      "backup_url": "https://gosites.org/yts",
-      "tags": [
-        "BT",
-        "小体积高清"
-      ],
-      "isHidden": false,
-      "desc": "专注极高压缩比的 720p/1080p/4K 蓝光电影种子"
-    },
-    {
-      "name": "EXT",
-      "main_url": "https://ext.to/",
-      "backup_url": "https://search.extto.com/",
-      "tags": [
-        "BT"
-      ],
-      "isHidden": false,
-      "desc": "大型磁力元搜索引擎"
-    },
-    {
       "name": "Bitsearch",
       "main_url": "https://bitsearch.eu",
-      "backup_url": "https://solidtorrents.to/",
+      "backup_url": "",
       "tags": [
         "BT"
       ],
@@ -468,16 +488,6 @@
       ],
       "isHidden": false,
       "desc": "稳定老牌BT种子站点"
-    },
-    {
-      "name": "ExtraTorrent",
-      "main_url": "https://extratorrent.st",
-      "backup_url": "",
-      "tags": [
-        "BT"
-      ],
-      "isHidden": false,
-      "desc": "热门种子索引"
     }
   ],
   "emby": {
