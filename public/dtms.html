@@ -600,6 +600,15 @@
       animation: gridSpecFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
+    .grid-spec-popover.align-right {
+      left: auto;
+      right: 0;
+    }
+
+    #emby-config-card.has-popover-open {
+      z-index: 75;
+    }
+
     @keyframes gridSpecFadeIn {
       from {
         opacity: 0;
@@ -1619,7 +1628,58 @@
     }
 
     /* 响应式子组件默认基础样式 */
-    .emby-server-row, .ok-item-row, .footer-backup-row {
+    .emby-server-row {
+      display: grid;
+      grid-template-columns: auto 130px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg-card);
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      cursor: grab;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .emby-server-row:hover,
+    .ok-item-row:hover {
+      border-color: var(--border-hover);
+    }
+
+    .emby-server-row:active,
+    .ok-item-row:active {
+      cursor: grabbing;
+    }
+
+    .emby-server-row .drag-handle {
+      grid-row: 1 / 3;
+      align-self: center;
+      padding: 6px 4px;
+      font-size: 1.15rem;
+    }
+
+    .emby-server-row .input-tg-url {
+      grid-column: 2 / -1;
+    }
+
+    .ok-item-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg-card);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      cursor: grab;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ok-item-row .drag-handle {
+      padding: 4px;
+      font-size: 1.15rem;
+    }
+
+    .footer-backup-row {
       display: flex;
       gap: 8px;
       align-items: center;
@@ -1748,7 +1808,8 @@
         box-sizing: border-box;
       }
 
-      .grid-spec-popover {
+      .grid-spec-popover,
+      .grid-spec-popover.align-right {
         position: absolute;
         top: calc(100% + 8px);
         left: 0;
@@ -1917,7 +1978,31 @@
       }
 
       /* 5. Emby / OK 影视 / 页脚单条记录栅格堆叠 */
-      .emby-server-row, .ok-item-row, .footer-backup-row {
+      .emby-server-row, .ok-item-row {
+        display: grid !important;
+        grid-template-columns: auto 1fr auto !important;
+        gap: 6px !important;
+        background: var(--bg-surface);
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+      }
+
+      .emby-server-row .drag-handle {
+        grid-row: 1 / 4;
+        align-self: center;
+        padding: 6px 4px;
+        font-size: 1.15rem;
+      }
+
+      .ok-item-row .drag-handle {
+        grid-row: 1 / 3;
+        align-self: center;
+        padding: 6px 4px;
+        font-size: 1.15rem;
+      }
+
+      .footer-backup-row {
         display: grid !important;
         grid-template-columns: 1fr auto !important;
         gap: 6px !important;
@@ -1927,7 +2012,12 @@
         border: 1px solid var(--border-color);
       }
 
-      .emby-server-row .input-url, .ok-item-row .input-url, .footer-backup-row .input-url {
+      .emby-server-row .input-url, .emby-server-row .input-tg-url, .ok-item-row .input-url {
+        grid-column: 2 / -1;
+        width: 100% !important;
+      }
+
+      .footer-backup-row .input-url {
         grid-column: 1 / -1;
         width: 100% !important;
       }
@@ -2223,17 +2313,83 @@
 
       <div class="modal-grid-2">
         <!-- Emby服配置卡片 -->
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px;">
-          <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--cinnabar); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-            <span>🎬 左侧按钮：Emby服专区配置</span>
-          </h3>
+        <div id="emby-config-card" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px; position: relative;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--cinnabar); margin: 0;">
+              <span>🎬 左侧按钮：Emby服专区配置</span>
+            </h3>
+
+            <!-- Emby服独立行排规格下拉组件 -->
+            <div class="grid-spec-dropdown-wrap" id="emby-grid-spec-dropdown-wrap">
+              <button type="button" id="btn-emby-grid-spec" class="btn btn-sm btn-grid-spec" title="更改 Emby服 卡片行数和排数规格">
+                <span>📐</span>
+                <span id="emby-grid-spec-btn-label">行排规格</span>
+              </button>
+
+              <div id="emby-grid-spec-popover" class="grid-spec-popover align-right">
+                <div class="grid-spec-header">
+                  <div class="grid-spec-title">
+                    <span>📐</span>
+                    <span>Emby服卡片行排规格</span>
+                  </div>
+                  <button type="button" id="btn-emby-grid-spec-close" class="grid-spec-close-btn" title="关闭">✕</button>
+                </div>
+
+                <div class="grid-spec-body">
+                  <p class="grid-spec-desc">独立设置 Emby服 卡片的行数与排数（行为竖向、排为横向）：</p>
+
+                  <div class="grid-spec-fields">
+                    <div class="grid-spec-field">
+                      <label for="input-emby-card-cols" class="grid-spec-field-label">横向排数：</label>
+                      <div class="grid-spec-input-box">
+                        <input type="number" id="input-emby-card-cols" min="1" max="10" step="1" placeholder="默认 4 排">
+                        <span class="grid-spec-unit">排 (横向)</span>
+                      </div>
+                    </div>
+
+                    <div class="grid-spec-field">
+                      <label for="input-emby-card-rows" class="grid-spec-field-label">竖向行数：</label>
+                      <div class="grid-spec-input-box">
+                        <input type="number" id="input-emby-card-rows" min="0" max="50" step="1" placeholder="默认 5 行">
+                        <span class="grid-spec-unit">行 (竖向)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid-spec-hint">
+                    * 提示：行数设为 0 或留空表示不限制行数；仅作用于 Emby服 页面。
+                  </div>
+
+                  <div class="grid-spec-presets">
+                    <span class="grid-spec-presets-label">快捷预设：</span>
+                    <div class="grid-spec-preset-chips" id="emby-grid-spec-presets">
+                      <button type="button" class="grid-spec-chip" data-cols="3" data-rows="4">3排4行</button>
+                      <button type="button" class="grid-spec-chip" data-cols="3" data-rows="5">3排5行</button>
+                      <button type="button" class="grid-spec-chip" data-cols="4" data-rows="5">4排5行</button>
+                      <button type="button" class="grid-spec-chip" data-cols="5" data-rows="3">5排3行</button>
+                      <button type="button" class="grid-spec-chip" data-cols="5" data-rows="5">5排5行</button>
+                    </div>
+                  </div>
+
+                  <div class="grid-spec-summary" id="emby-grid-spec-summary">
+                    当前规格：<strong>4 排 × 5 行</strong>（主站展示 20 张卡片）
+                  </div>
+                </div>
+
+                <div class="grid-spec-footer">
+                  <button type="button" id="btn-emby-grid-spec-reset" class="btn btn-sm">恢复默认</button>
+                  <button type="button" id="btn-emby-grid-spec-save" class="btn btn-sm btn-primary">保存规格</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="form-group" style="margin-bottom: 12px;">
             <label class="form-label">专区标题（对应主站左侧底部按钮名称）：</label>
             <input type="text" id="emby-title-input" class="form-control" placeholder="Emby服">
             <div style="font-size: 0.76rem; color: var(--text-light); margin-top: 3px;">主站左侧底部按钮将直接显示此文字</div>
           </div>
           <div class="form-group" style="margin-bottom: 16px;">
-            <label class="form-label">专区简介说明：</label>
+            <label class="form-label">首次点击弹窗简介说明：</label>
             <textarea id="emby-desc-input" class="form-control" rows="3" placeholder="专区说明介绍..."></textarea>
             <div style="font-size: 0.76rem; color: var(--text-light); margin-top: 3px;">💡 支持插入类似超链接：<code>[yui](https://sss.com)</code> 与 <code>#主题红高亮#</code></div>
           </div>
@@ -2264,9 +2420,22 @@
             <div id="emby-paid-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
           </div>
 
+          <div style="margin-bottom: 16px;">
+            <label class="form-label">✈️ 机场服分类设置：</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+              <input type="text" id="emby-airport-label-input" class="form-control" placeholder="分类名 (默认: 机场服)" style="width: 130px;" title="机场服分类名">
+              <input type="text" id="emby-airport-desc-input" class="form-control" placeholder="分类提示说明" style="flex: 1;" title="机场服提示说明">
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-light);">机场服线路列表：</span>
+              <button id="btn-add-emby-airport" class="btn btn-sm">+ 添加线路</button>
+            </div>
+            <div id="emby-airport-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          </div>
+
           <div class="form-group">
-            <label class="form-label">购买须知与声明：</label>
-            <textarea id="emby-notice-input" class="form-control" rows="2" placeholder="* 购买须知与免责声明..."></textarea>
+            <label class="form-label">弹窗底部注意与声明：</label>
+            <textarea id="emby-notice-input" class="form-control" rows="2" placeholder="注意：Emby服和机场类似，优先月付，跑路无门。"></textarea>
             <div style="font-size: 0.76rem; color: var(--text-light); margin-top: 3px;">💡 支持超链接 <code>[文本](链接)</code> 与 <code>#主题红#</code></div>
           </div>
         </div>
@@ -2834,9 +3003,16 @@
           publicDesc: '无需付费，但可能有一定入服门槛。',
           paidLabel: '付费服',
           paidDesc: '需要付费，但服务会相对比较稳定。',
+          airportLabel: '机场服',
+          airportDesc: '需要付费，你购买的机场附赠的服务。',
           publicServers: [],
           paidServers: [],
+          airportServers: [],
           notice: ''
+        },
+        embyCardLayout: {
+          rows: 3,
+          cols: 5
         },
         ok: {
           title: 'TVBox',
@@ -3068,6 +3244,9 @@
         if (!cmsData.cardLayout) {
           cmsData.cardLayout = { rows: 5, cols: 4 };
         }
+        if (!cmsData.embyCardLayout) {
+          cmsData.embyCardLayout = { rows: 3, cols: 5 };
+        }
         renderSiteList();
         renderEmbyAndOkForms();
         renderPopupVideosList();
@@ -3076,6 +3255,9 @@
         updateCountBadges();
         if (window.refreshGridSpecUI) {
           window.refreshGridSpecUI();
+        }
+        if (window.refreshEmbyGridSpecUI) {
+          window.refreshEmbyGridSpecUI();
         }
       }
 
@@ -3271,34 +3453,36 @@
         renderSiteList();
       });
 
-      // 2.1 行排规格下拉组件交互
-      function initGridSpec() {
-        const wrap = document.getElementById('grid-spec-dropdown-wrap');
-        const btnToggle = document.getElementById('btn-grid-spec');
-        const popover = document.getElementById('grid-spec-popover');
-        const btnClose = document.getElementById('btn-grid-spec-close');
-        const inputRows = document.getElementById('input-card-rows');
-        const inputCols = document.getElementById('input-card-cols');
-        const btnReset = document.getElementById('btn-grid-spec-reset');
-        const btnSave = document.getElementById('btn-grid-spec-save');
-        const presetChips = document.querySelectorAll('.grid-spec-chip');
+      // 2.1 行排规格下拉组件交互（站点库 & Emby服 复用同一套配置逻辑）
+      function setupGridSpecWidget(opts) {
+        const wrap = document.getElementById(opts.wrapId);
+        const btnToggle = document.getElementById(opts.btnToggleId);
+        const popover = document.getElementById(opts.popoverId);
+        const btnClose = document.getElementById(opts.btnCloseId);
+        const inputRows = document.getElementById(opts.inputRowsId);
+        const inputCols = document.getElementById(opts.inputColsId);
+        const btnReset = document.getElementById(opts.btnResetId);
+        const btnSave = document.getElementById(opts.btnSaveId);
+        const summaryEl = document.getElementById(opts.summaryId);
+        const labelEl = document.getElementById(opts.btnLabelId);
+        const presetChips = wrap ? wrap.querySelectorAll('.grid-spec-chip') : [];
 
-        if (!wrap || !btnToggle || !popover) return;
+        if (!wrap || !btnToggle || !popover) return () => {};
 
         const togglePopover = (open) => {
           const willOpen = typeof open === 'boolean' ? open : !popover.classList.contains('open');
-          const toolbar = wrap.closest('.toolbar-wrapper');
+          const containerEl = opts.containerSelector ? wrap.closest(opts.containerSelector) : null;
           if (willOpen) {
             syncInputsFromData();
             popover.classList.add('open');
             wrap.classList.add('open');
             btnToggle.classList.add('active');
-            if (toolbar) toolbar.classList.add('has-popover-open');
+            if (containerEl) containerEl.classList.add('has-popover-open');
           } else {
             popover.classList.remove('open');
             wrap.classList.remove('open');
             btnToggle.classList.remove('active');
-            if (toolbar) toolbar.classList.remove('has-popover-open');
+            if (containerEl) containerEl.classList.remove('has-popover-open');
           }
         };
 
@@ -3331,9 +3515,9 @@
         });
 
         function syncInputsFromData() {
-          const layout = cmsData.cardLayout || { rows: 5, cols: 4 };
-          const rows = typeof layout.rows === 'number' ? layout.rows : 5;
-          const cols = typeof layout.cols === 'number' ? layout.cols : 4;
+          const layout = cmsData[opts.dataKey] || opts.defaultLayout;
+          const rows = typeof layout.rows === 'number' ? layout.rows : opts.defaultLayout.rows;
+          const cols = typeof layout.cols === 'number' ? layout.cols : opts.defaultLayout.cols;
           if (inputRows) inputRows.value = rows;
           if (inputCols) inputCols.value = cols;
           updateSummaryAndChips(cols, rows);
@@ -3341,13 +3525,12 @@
         }
 
         function updateSummaryAndChips(cols, rows) {
-          const summaryEl = document.getElementById('grid-spec-summary');
           if (summaryEl) {
             if (rows > 0) {
               const totalCards = rows * cols;
               summaryEl.innerHTML = `当前规格：<strong>${cols} 排 × ${rows} 行</strong>（主站展示 ${totalCards} 张卡片）`;
             } else {
-              summaryEl.innerHTML = `当前规格：<strong>${cols} 排 × 不限制行数</strong>（主站展示全部站点卡片）`;
+              summaryEl.innerHTML = `当前规格：<strong>${cols} 排 × 不限制行数</strong>（主站展示全部${opts.targetNoun}卡片）`;
             }
           }
 
@@ -3363,7 +3546,6 @@
         }
 
         function updateBtnLabel(cols, rows) {
-          const labelEl = document.getElementById('grid-spec-btn-label');
           if (labelEl) {
             labelEl.textContent = rows > 0 ? `行排规格 (${cols}排${rows}行)` : `行排规格 (${cols}排全行)`;
           }
@@ -3372,7 +3554,7 @@
         const onInputChange = () => {
           const c = parseInt(inputCols.value, 10);
           const r = parseInt(inputRows.value, 10);
-          const validCols = isNaN(c) || c < 1 ? 4 : Math.min(c, 10);
+          const validCols = isNaN(c) || c < 1 ? opts.defaultLayout.cols : Math.min(c, 10);
           const validRows = isNaN(r) || r < 0 ? 0 : r;
           updateSummaryAndChips(validCols, validRows);
         };
@@ -3394,9 +3576,9 @@
         if (btnReset) {
           btnReset.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (inputCols) inputCols.value = 4;
-            if (inputRows) inputRows.value = 5;
-            updateSummaryAndChips(4, 5);
+            if (inputCols) inputCols.value = opts.defaultLayout.cols;
+            if (inputRows) inputRows.value = opts.defaultLayout.rows;
+            updateSummaryAndChips(opts.defaultLayout.cols, opts.defaultLayout.rows);
           });
         }
 
@@ -3405,10 +3587,10 @@
             e.stopPropagation();
             const c = parseInt(inputCols.value, 10);
             const r = parseInt(inputRows.value, 10);
-            const validCols = isNaN(c) || c < 1 ? 4 : Math.min(c, 10);
+            const validCols = isNaN(c) || c < 1 ? opts.defaultLayout.cols : Math.min(c, 10);
             const validRows = isNaN(r) || r < 0 ? 0 : r;
 
-            cmsData.cardLayout = {
+            cmsData[opts.dataKey] = {
               rows: validRows,
               cols: validCols
             };
@@ -3417,7 +3599,7 @@
             updateBtnLabel(validCols, validRows);
             togglePopover(false);
 
-            showToast(`行排规格已更新：${validCols} 排 × ${validRows > 0 ? validRows + ' 行' : '全部行'}！`);
+            showToast(`${opts.toastPrefix}行排规格已更新：${validCols} 排 × ${validRows > 0 ? validRows + ' 行' : '全部行'}！`);
 
             if (isLocal) {
               try {
@@ -3426,10 +3608,10 @@
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     data: cmsData,
-                    note: `更新网站卡片规格: ${validCols}排×${validRows}行`
+                    note: `更新${opts.toastPrefix}卡片规格: ${validCols}排×${validRows}行`
                   })
                 });
-                showToast(`行排规格已保存并自动同步！`);
+                showToast(`${opts.toastPrefix}行排规格已保存并自动同步！`);
               } catch (err) {
                 console.warn('[CMS] 自动保存规格异常:', err);
               }
@@ -3437,15 +3619,45 @@
           });
         }
 
-        window.refreshGridSpecUI = () => {
-          syncInputsFromData();
-        };
-
-        // 初始化执行一次同步
         syncInputsFromData();
+        return syncInputsFromData;
       }
 
-      initGridSpec();
+      window.refreshGridSpecUI = setupGridSpecWidget({
+        wrapId: 'grid-spec-dropdown-wrap',
+        btnToggleId: 'btn-grid-spec',
+        popoverId: 'grid-spec-popover',
+        btnCloseId: 'btn-grid-spec-close',
+        inputRowsId: 'input-card-rows',
+        inputColsId: 'input-card-cols',
+        btnResetId: 'btn-grid-spec-reset',
+        btnSaveId: 'btn-grid-spec-save',
+        summaryId: 'grid-spec-summary',
+        btnLabelId: 'grid-spec-btn-label',
+        containerSelector: '.toolbar-wrapper',
+        dataKey: 'cardLayout',
+        defaultLayout: { rows: 5, cols: 4 },
+        targetNoun: '站点',
+        toastPrefix: ''
+      });
+
+      window.refreshEmbyGridSpecUI = setupGridSpecWidget({
+        wrapId: 'emby-grid-spec-dropdown-wrap',
+        btnToggleId: 'btn-emby-grid-spec',
+        popoverId: 'emby-grid-spec-popover',
+        btnCloseId: 'btn-emby-grid-spec-close',
+        inputRowsId: 'input-emby-card-rows',
+        inputColsId: 'input-emby-card-cols',
+        btnResetId: 'btn-emby-grid-spec-reset',
+        btnSaveId: 'btn-emby-grid-spec-save',
+        summaryId: 'emby-grid-spec-summary',
+        btnLabelId: 'emby-grid-spec-btn-label',
+        containerSelector: '#emby-config-card',
+        dataKey: 'embyCardLayout',
+        defaultLayout: { rows: 3, cols: 5 },
+        targetNoun: 'Emby服',
+        toastPrefix: 'Emby服'
+      });
 
       // 卡片行内部事件委托 (隐藏/编辑/删除)
       document.getElementById('site-list-container').addEventListener('click', (e) => {
@@ -3590,6 +3802,22 @@
       });
 
       // 4. 底部按钮 (Emby & TVBox) 表单渲染与交互
+      const EMBY_SERVER_GROUPS = [
+        { type: 'public', key: 'publicServers', listId: 'emby-public-list', defaultName: '新公益服' },
+        { type: 'paid', key: 'paidServers', listId: 'emby-paid-list', defaultName: '新付费服' },
+        { type: 'airport', key: 'airportServers', listId: 'emby-airport-list', defaultName: '新机场服' }
+      ];
+
+      function getEmbyServerList(type, createIfMissing = false) {
+        if (!cmsData.emby) cmsData.emby = {};
+        const group = EMBY_SERVER_GROUPS.find(g => g.type === type);
+        if (!group) return null;
+        if (createIfMissing && !Array.isArray(cmsData.emby[group.key])) {
+          cmsData.emby[group.key] = [];
+        }
+        return cmsData.emby[group.key];
+      }
+
       function syncEmbyAndOkFromDom() {
         if (!cmsData.emby) cmsData.emby = {};
         if (!cmsData.ok) cmsData.ok = {};
@@ -3601,6 +3829,8 @@
         const embyPubDescEl = document.getElementById('emby-public-desc-input');
         const embyPaidLabelEl = document.getElementById('emby-paid-label-input');
         const embyPaidDescEl = document.getElementById('emby-paid-desc-input');
+        const embyAirportLabelEl = document.getElementById('emby-airport-label-input');
+        const embyAirportDescEl = document.getElementById('emby-airport-desc-input');
 
         if (embyTitleEl) cmsData.emby.title = embyTitleEl.value.trim() || 'Emby服';
         if (embyDescEl) cmsData.emby.description = embyDescEl.value.trim();
@@ -3609,22 +3839,19 @@
         if (embyPubDescEl) cmsData.emby.publicDesc = embyPubDescEl.value.trim();
         if (embyPaidLabelEl) cmsData.emby.paidLabel = embyPaidLabelEl.value.trim();
         if (embyPaidDescEl) cmsData.emby.paidDesc = embyPaidDescEl.value.trim();
+        if (embyAirportLabelEl) cmsData.emby.airportLabel = embyAirportLabelEl.value.trim();
+        if (embyAirportDescEl) cmsData.emby.airportDesc = embyAirportDescEl.value.trim();
 
-        const pubRows = document.querySelectorAll('#emby-public-list .emby-server-row');
-        if (pubRows && pubRows.length > 0) {
-          cmsData.emby.publicServers = Array.from(pubRows).map(row => ({
+        EMBY_SERVER_GROUPS.forEach(({ key, listId }) => {
+          const listEl = document.getElementById(listId);
+          if (!listEl) return;
+          const rows = listEl.querySelectorAll('.emby-server-row');
+          cmsData.emby[key] = Array.from(rows).map(row => ({
             name: (row.querySelector('.input-name')?.value || '').trim(),
-            url: (row.querySelector('.input-url')?.value || '').trim()
+            url: (row.querySelector('.input-url')?.value || '').trim(),
+            tg_url: (row.querySelector('.input-tg-url')?.value || '').trim()
           }));
-        }
-
-        const paidRows = document.querySelectorAll('#emby-paid-list .emby-server-row');
-        if (paidRows && paidRows.length > 0) {
-          cmsData.emby.paidServers = Array.from(paidRows).map(row => ({
-            name: (row.querySelector('.input-name')?.value || '').trim(),
-            url: (row.querySelector('.input-url')?.value || '').trim()
-          }));
-        }
+        });
 
         const okTitleEl = document.getElementById('ok-title-input');
         const okDescEl = document.getElementById('ok-desc-input');
@@ -3645,6 +3872,32 @@
         delete cmsData.ok.apps;
       }
       window.syncEmbyAndOkFromDom = syncEmbyAndOkFromDom;
+
+      const inlineSortableInstances = {};
+      function initInlineListSortable(container, instanceKey, onSorted) {
+        if (!window.Sortable || !container) return;
+        if (inlineSortableInstances[instanceKey]) {
+          try { inlineSortableInstances[instanceKey].destroy(); } catch (e) {}
+          delete inlineSortableInstances[instanceKey];
+        }
+        inlineSortableInstances[instanceKey] = new Sortable(container, {
+          filter: 'input, textarea, select, button, a',
+          preventOnFilter: false,
+          forceFallback: true,
+          fallbackTolerance: 3,
+          animation: 200,
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          dragClass: 'sortable-drag',
+          touchStartThreshold: 3,
+          swapThreshold: 0.65,
+          fallbackOnBody: true,
+          onEnd: function(evt) {
+            if (evt.oldIndex === evt.newIndex) return;
+            onSorted();
+          }
+        });
+      }
 
       function renderEmbyAndOkForms() {
         const emby = cmsData.emby || {};
@@ -3669,6 +3922,12 @@
         if (document.getElementById('emby-paid-desc-input')) {
           document.getElementById('emby-paid-desc-input').value = emby.paidDesc !== undefined ? emby.paidDesc : '需要付费，但服务会相对比较稳定。';
         }
+        if (document.getElementById('emby-airport-label-input')) {
+          document.getElementById('emby-airport-label-input').value = emby.airportLabel || '机场服';
+        }
+        if (document.getElementById('emby-airport-desc-input')) {
+          document.getElementById('emby-airport-desc-input').value = emby.airportDesc !== undefined ? emby.airportDesc : '需要付费，你购买的机场附赠的服务。';
+        }
 
         const renderServerList = (containerId, list, type) => {
           const c = document.getElementById(containerId);
@@ -3678,20 +3937,28 @@
             const item = document.createElement('div');
             item.className = 'emby-server-row';
             item.innerHTML = `
+              <span class="drag-handle" title="按住拖拽排序">⋮⋮</span>
               <input type="text" class="form-control input-name" placeholder="名称" value="${escapeAttr(s.name || '')}" oninput="updateEmbyServer('${type}', ${i}, 'name', this.value)">
-              <input type="url" class="form-control input-url" placeholder="连接地址 (https://...)" value="${escapeAttr(s.url || '')}" oninput="updateEmbyServer('${type}', ${i}, 'url', this.value)">
+              <input type="url" class="form-control input-url" placeholder="官网地址 (https://...)" value="${escapeAttr(s.url || '')}" oninput="updateEmbyServer('${type}', ${i}, 'url', this.value)">
               <div style="display: flex; gap: 4px; align-items: center;">
                 <button class="btn btn-sm" onclick="moveEmbyServer('${type}', ${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
                 <button class="btn btn-sm" onclick="moveEmbyServer('${type}', ${i}, 1)" ${i === (list || []).length - 1 ? 'disabled' : ''} title="下移">↓</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteEmbyServer('${type}', ${i})" title="删除">✕</button>
               </div>
+              <input type="url" class="form-control input-tg-url" placeholder="电报地址 (选填，如 https://t.me/...)" value="${escapeAttr(s.tg_url || '')}" oninput="updateEmbyServer('${type}', ${i}, 'tg_url', this.value)">
             `;
             c.appendChild(item);
           });
+          initInlineListSortable(c, containerId, () => {
+            syncEmbyAndOkFromDom();
+            renderEmbyAndOkForms();
+            showToast('已调整 Emby 线路排序，点击右上角【应用】生效');
+          });
         };
 
-        renderServerList('emby-public-list', emby.publicServers, 'public');
-        renderServerList('emby-paid-list', emby.paidServers, 'paid');
+        EMBY_SERVER_GROUPS.forEach(({ type, key, listId }) => {
+          renderServerList(listId, emby[key], type);
+        });
 
         // TVBox (右侧按钮)
         const ok = cmsData.ok || {};
@@ -3714,6 +3981,7 @@
             const row = document.createElement('div');
             row.className = 'ok-item-row';
             row.innerHTML = `
+              <span class="drag-handle" title="按住拖拽排序">⋮⋮</span>
               <input type="text" class="form-control input-name" placeholder="名称" value="${escapeAttr(itemData.name || '')}" oninput="updateOkResource(${i}, 'name', this.value)">
               <input type="url" class="form-control input-url" placeholder="地址 (https://...)" value="${escapeAttr(itemData.url || '')}" oninput="updateOkResource(${i}, 'url', this.value)">
               <div style="display: flex; gap: 4px; align-items: center;">
@@ -3724,19 +3992,24 @@
             `;
             c.appendChild(row);
           });
+          initInlineListSortable(c, 'ok-resources-list', () => {
+            syncEmbyAndOkFromDom();
+            renderEmbyAndOkForms();
+            showToast('已调整 TVBox 接口排序，点击右上角【应用】生效');
+          });
         };
 
         renderResourceList();
       }
 
       window.updateEmbyServer = function(type, idx, key, val) {
-        const list = type === 'public' ? cmsData.emby.publicServers : cmsData.emby.paidServers;
+        const list = getEmbyServerList(type);
         if (list && list[idx]) list[idx][key] = val.trim();
       };
 
       window.moveEmbyServer = function(type, idx, dir) {
         syncEmbyAndOkFromDom();
-        const list = type === 'public' ? cmsData.emby.publicServers : cmsData.emby.paidServers;
+        const list = getEmbyServerList(type);
         if (!list) return;
         const targetIdx = idx + dir;
         if (targetIdx < 0 || targetIdx >= list.length) return;
@@ -3748,24 +4021,31 @@
 
       window.deleteEmbyServer = function(type, idx) {
         syncEmbyAndOkFromDom();
-        const list = type === 'public' ? cmsData.emby.publicServers : cmsData.emby.paidServers;
+        const list = getEmbyServerList(type);
         if (!list) return;
         list.splice(idx, 1);
         renderEmbyAndOkForms();
       };
 
-      document.getElementById('btn-add-emby-public').addEventListener('click', () => {
-        syncEmbyAndOkFromDom();
-        if (!cmsData.emby.publicServers) cmsData.emby.publicServers = [];
-        cmsData.emby.publicServers.push({ name: '新公益服', url: 'https://...' });
-        renderEmbyAndOkForms();
-      });
-
-      document.getElementById('btn-add-emby-paid').addEventListener('click', () => {
-        syncEmbyAndOkFromDom();
-        if (!cmsData.emby.paidServers) cmsData.emby.paidServers = [];
-        cmsData.emby.paidServers.push({ name: '新稳定服', url: 'https://...' });
-        renderEmbyAndOkForms();
+      [
+        { btnId: 'btn-add-emby-public', type: 'public', defaultName: '新公益服', listId: 'emby-public-list' },
+        { btnId: 'btn-add-emby-paid', type: 'paid', defaultName: '新付费服', listId: 'emby-paid-list' },
+        { btnId: 'btn-add-emby-airport', type: 'airport', defaultName: '新机场服', listId: 'emby-airport-list' }
+      ].forEach(({ btnId, type, defaultName, listId }) => {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          btn.addEventListener('click', () => {
+            syncEmbyAndOkFromDom();
+            const list = getEmbyServerList(type, true);
+            list.unshift({ name: defaultName, url: 'https://...', tg_url: '' });
+            renderEmbyAndOkForms();
+            const firstInput = document.querySelector(`#${listId} .emby-server-row:first-child .input-name`);
+            if (firstInput) {
+              firstInput.focus();
+              if (typeof firstInput.select === 'function') firstInput.select();
+            }
+          });
+        }
       });
 
       window.updateOkResource = function(idx, key, val) {
@@ -4884,6 +5164,17 @@
           cmsData.cardLayout = {
             rows: isNaN(r) || r < 0 ? 0 : r,
             cols: isNaN(c) || c < 1 ? 4 : Math.min(c, 10)
+          };
+        }
+
+        const embyRowsInput = document.getElementById('input-emby-card-rows');
+        const embyColsInput = document.getElementById('input-emby-card-cols');
+        if (embyRowsInput && embyColsInput) {
+          const r = parseInt(embyRowsInput.value, 10);
+          const c = parseInt(embyColsInput.value, 10);
+          cmsData.embyCardLayout = {
+            rows: isNaN(r) || r < 0 ? 0 : r,
+            cols: isNaN(c) || c < 1 ? 5 : Math.min(c, 10)
           };
         }
 

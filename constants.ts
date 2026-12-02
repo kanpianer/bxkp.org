@@ -12,6 +12,7 @@ export interface Site {
 export interface EmbyServer {
   name: string;
   url: string;
+  tg_url?: string;
 }
 
 export interface EmbySection {
@@ -19,11 +20,14 @@ export interface EmbySection {
   description: string;
   publicServers: EmbyServer[];
   paidServers: EmbyServer[];
+  airportServers?: EmbyServer[];
   notice: string;
   publicLabel?: string;
   publicDesc?: string;
   paidLabel?: string;
   paidDesc?: string;
+  airportLabel?: string;
+  airportDesc?: string;
 }
 
 export interface OkItem {
@@ -117,6 +121,11 @@ export const DEFAULT_CARD_LAYOUT: CardLayout = {
   cols: 4
 };
 export const CARD_LAYOUT: CardLayout = (sitesData as any).cardLayout || DEFAULT_CARD_LAYOUT;
+export const DEFAULT_EMBY_CARD_LAYOUT: CardLayout = {
+  rows: 5,
+  cols: 4
+};
+export const EMBY_CARD_LAYOUT: CardLayout = (sitesData as any).embyCardLayout || DEFAULT_EMBY_CARD_LAYOUT;
 
 export const POPUP_CONFIG: PopupConfig = (sitesData as any).popup || {
   cycleStartTime: 1729887354000,

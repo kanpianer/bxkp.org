@@ -5,3 +5,9 @@
 /public/dtms/             /dtms/index.html 200
 /dtms.html                /dtms/ 301
 
+# Direct SPA Route mapping for Emby & TVBox
+/emby                     /index.html 200
+/emby/                    /index.html 200
+/tvbox                    /index.html 200
+/tvbox/                   /index.html 200
+

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { SITES, EMBY_SECTION, OK_SECTION, FOOTER_SECTION, QUICK_NAV, CARD_LAYOUT, CardLayout } from '../constants';
-import { Category, InfoType } from './types';
+import { motion, AnimatePresence } from 'motion/react';
+import { SITES, EMBY_SECTION, OK_SECTION, FOOTER_SECTION, QUICK_NAV, CARD_LAYOUT, EMBY_CARD_LAYOUT, CardLayout, EmbySection } from '../constants';
+import { Category, EmbyCategory, InfoType } from './types';
 import { formatThemeRed, stripHashes } from './utils';
 import InkCanvas from './components/InkCanvas';
 import NightCanvas from './components/NightCanvas';
@@ -9,34 +10,115 @@ import SecretPanel from './components/SecretPanel';
 
 // Theme switch transition duration in milliseconds
 const THEME_TRANSITION_DURATION = 800;
+const EMBY_NOTICE_STORAGE_KEY = 'bxkp_emby_notice_seen';
+
+const NORMAL_CATEGORY_TABS: Array<{ key: Category; label: string; ariaLabel: string }> = [
+  { key: 'pan', label: '网盘', ariaLabel: '网盘资源分类' },
+  { key: 'online', label: '在线', ariaLabel: '在线影视分类' },
+  { key: 'bt', label: '磁力', ariaLabel: '磁力BT分类' },
+];
+
+const EMBY_CATEGORY_TABS: Array<{ key: EmbyCategory; label: string; ariaLabel: string }> = [
+  { key: 'public', label: '公益', ariaLabel: 'Emby公益服分类' },
+  { key: 'paid', label: '付费', ariaLabel: 'Emby付费服分类' },
+  { key: 'airport', label: '机场', ariaLabel: 'Emby机场服分类' },
+];
+
+function getInfoTypeFromPath(pathname: string): InfoType {
+  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
+  if (normalized === '/emby') return 'emby';
+  if (normalized === '/tvbox') return 'ok';
+  return null;
+}
+
+function getPathFromInfoType(type: InfoType): string {
+  if (type === 'emby') return '/emby';
+  if (type === 'ok') return '/tvbox';
+  return '/';
+}
+
+function hasSeenEmbyNoticeInStorage(): boolean {
+  try {
+    return typeof window !== 'undefined' && localStorage.getItem(EMBY_NOTICE_STORAGE_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
 
 export default function App() {
   const [currentCategory, setCurrentCategory] = useState<Category>('online');
-  const [infoType, setInfoType] = useState<InfoType>(null);
+  const [embyCategory, setEmbyCategory] = useState<EmbyCategory>('paid');
+  const [infoType, setInfoType] = useState<InfoType>(() =>
+    typeof window !== 'undefined' ? getInfoTypeFromPath(window.location.pathname) : null
+  );
   const [isSecretOpen, setIsSecretOpen] = useState(false);
+  const [isEmbyNoticeOpen, setIsEmbyNoticeOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return getInfoTypeFromPath(window.location.pathname) === 'emby' && !hasSeenEmbyNoticeInStorage();
+  });
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   // 网站卡片行排规格（行为竖向，排为横向）
   const [cardLayout, setCardLayout] = useState<CardLayout>(CARD_LAYOUT);
+  const [embyCardLayout, setEmbyCardLayout] = useState<CardLayout>(EMBY_CARD_LAYOUT);
+  const [embySection, setEmbySection] = useState<EmbySection>(EMBY_SECTION);
+
+  const hasSeenEmbyNoticeRef = useRef<boolean>(hasSeenEmbyNoticeInStorage());
+
+  const checkHasSeenEmbyNotice = (): boolean => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return localStorage.getItem(EMBY_NOTICE_STORAGE_KEY) === '1';
+      }
+    } catch (_) {
+      // fallback to in-memory ref when storage is unavailable
+    }
+    return hasSeenEmbyNoticeRef.current;
+  };
+
+  const markEmbyNoticeSeen = () => {
+    hasSeenEmbyNoticeRef.current = true;
+    try {
+      localStorage.setItem(EMBY_NOTICE_STORAGE_KEY, '1');
+    } catch (_) {
+      // ignore storage errors
+    }
+  };
+
+  const openEmbyNoticeIfFirstTime = () => {
+    if (!checkHasSeenEmbyNotice()) {
+      markEmbyNoticeSeen();
+      setIsEmbyNoticeOpen(true);
+    }
+  };
 
   useEffect(() => {
-    const fetchLatestLayout = () => {
+    const fetchLatestData = () => {
       fetch(`/data/sites.json?t=${Date.now()}`)
         .then(res => res.json())
         .then(data => {
-          if (data && data.cardLayout) {
+          if (data?.cardLayout) {
             setCardLayout(data.cardLayout);
+          }
+          if (data?.embyCardLayout) {
+            setEmbyCardLayout(data.embyCardLayout);
+          }
+          if (data?.emby) {
+            setEmbySection(data.emby);
           }
         })
         .catch(() => {});
     };
-    fetchLatestLayout();
-    window.addEventListener('focus', fetchLatestLayout);
-    return () => window.removeEventListener('focus', fetchLatestLayout);
+    fetchLatestData();
+    window.addEventListener('focus', fetchLatestData);
+    return () => window.removeEventListener('focus', fetchLatestData);
   }, []);
 
   const cardCols = typeof cardLayout?.cols === 'number' && cardLayout.cols > 0 ? cardLayout.cols : 4;
   const cardRows = typeof cardLayout?.rows === 'number' && cardLayout.rows >= 0 ? cardLayout.rows : 5;
+  const embyCols = typeof embyCardLayout?.cols === 'number' && embyCardLayout.cols > 0 ? embyCardLayout.cols : 4;
+  const embyRows = typeof embyCardLayout?.rows === 'number' && embyCardLayout.rows >= 0 ? embyCardLayout.rows : 5;
+  const activeCols = infoType === 'emby' ? embyCols : cardCols;
 
   // 左上角快捷导航链接解析（支持逗号/换行分隔的多镜像分流）
   const quickNavConfig = FOOTER_SECTION.quickNav || QUICK_NAV;
@@ -86,11 +168,33 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  // 跟踪 SecretPanel 是否打开，避免在弹窗打开时误触发
+  // 跟踪弹窗是否打开，避免在弹窗打开时误触发
   const isSecretOpenRef = useRef(isSecretOpen);
   useEffect(() => {
     isSecretOpenRef.current = isSecretOpen;
   }, [isSecretOpen]);
+
+  const isEmbyNoticeOpenRef = useRef(isEmbyNoticeOpen);
+  useEffect(() => {
+    isEmbyNoticeOpenRef.current = isEmbyNoticeOpen;
+  }, [isEmbyNoticeOpen]);
+
+  useEffect(() => {
+    if (!isEmbyNoticeOpen) return;
+    markEmbyNoticeSeen();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsEmbyNoticeOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isEmbyNoticeOpen]);
 
   // 在网页空白处快速连续点击5次，打开 CMS 内容管理界面 (域名/dtms/)
   useEffect(() => {
@@ -131,7 +235,7 @@ export default function App() {
 
     const registerTap = (target: Element | null) => {
       // 弹窗打开时不处理
-      if (isSecretOpenRef.current) {
+      if (isSecretOpenRef.current || isEmbyNoticeOpenRef.current) {
         resetClicks();
         return;
       }
@@ -297,34 +401,82 @@ export default function App() {
     return filteredSites;
   }, [filteredSites, cardRows, cardCols]);
 
+  const displayedEmbyServers = useMemo(() => {
+    const list =
+      embyCategory === 'public'
+        ? embySection.publicServers || []
+        : embyCategory === 'airport'
+          ? embySection.airportServers || []
+          : embySection.paidServers || [];
+    if (embyRows > 0) {
+      return list.slice(0, embyRows * embyCols);
+    }
+    return list;
+  }, [embyCategory, embySection, embyRows, embyCols]);
+
   useEffect(() => {
-    if (infoType) {
+    if (infoType && !(infoType === 'emby' && isEmbyNoticeOpen)) {
       const positionToCategory = () => {
         if (categoryAnchorRef.current) {
           const rect = categoryAnchorRef.current.getBoundingClientRect();
           const targetTop = Math.max(0, rect.top + window.scrollY);
-          window.scrollTo({
-            top: targetTop,
-            behavior: 'instant'
-          });
+          if (Math.abs(window.scrollY - targetTop) > 4) {
+            window.scrollTo({
+              top: targetTop,
+              behavior: 'smooth'
+            });
+          }
         }
       };
 
-      positionToCategory();
-      const timer = setTimeout(positionToCategory, 20);
+      const timer = setTimeout(positionToCategory, 40);
 
       return () => {
         clearTimeout(timer);
       };
     }
-  }, [infoType]);
+  }, [infoType, isEmbyNoticeOpen]);
+
+  const updateInfoType = (nextType: InfoType, syncHistory = true) => {
+    setInfoType(nextType);
+    if (syncHistory && typeof window !== 'undefined') {
+      const targetPath = getPathFromInfoType(nextType);
+      const currentNormalized = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+      if (currentNormalized !== targetPath) {
+        window.history.pushState({ infoType: nextType }, '', targetPath);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextType = getInfoTypeFromPath(window.location.pathname);
+      setInfoType(nextType);
+      if (nextType === 'emby') {
+        setEmbyCategory('paid');
+        openEmbyNoticeIfFirstTime();
+      } else {
+        setIsEmbyNoticeOpen(false);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const toggleInfo = (type: InfoType) => {
     if (infoType === type) {
-      setInfoType(null);
-    } else {
-      setInfoType(type);
+      updateInfoType(null);
+      setIsEmbyNoticeOpen(false);
+      return;
     }
+    if (type === 'emby') {
+      setEmbyCategory('paid');
+      updateInfoType('emby');
+      openEmbyNoticeIfFirstTime();
+      return;
+    }
+    setIsEmbyNoticeOpen(false);
+    updateInfoType(type);
   };
 
   // Direct theme toggle (Click)
@@ -388,16 +540,18 @@ export default function App() {
 
   const footerLinkClass = `transition-colors duration-300 ${isDarkActive ? 'text-cinnabar-light hover:text-white' : 'text-cinnabar hover:text-cinnabar-hover'}`;
 
+  const embyButtonTitle = embySection.title || EMBY_SECTION.title || 'Emby服';
+
   // Action Buttons Component to avoid duplication
   const ActionButtons = () => (
     <>
         <button 
             onClick={() => toggleInfo('emby')}
             className={getButtonClass(infoType === 'emby', true)}
-            title={stripHashes(EMBY_SECTION.title || 'Emby服')}
-            aria-label={stripHashes(EMBY_SECTION.title || 'Emby服')}
+            title={stripHashes(embyButtonTitle)}
+            aria-label={stripHashes(embyButtonTitle)}
         >
-            {formatThemeRed(EMBY_SECTION.title || 'Emby服', isDarkActive, { allowLinks: false })}
+            {formatThemeRed(embyButtonTitle, isDarkActive, { allowLinks: false })}
         </button>
         <button 
             onClick={() => toggleInfo('ok')}
@@ -408,6 +562,78 @@ export default function App() {
             {formatThemeRed(OK_SECTION.title || 'TVBox', isDarkActive, { allowLinks: false })}
         </button>
     </>
+  );
+
+  const renderCardPill = (
+    url: string | undefined,
+    activeLabel: string,
+    activeTitle: string,
+    emptyLabel: string
+  ) =>
+    url ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        title={activeTitle}
+        aria-label={activeTitle}
+        className={`mt-1 text-xs px-3 py-1 rounded-full border transition-colors ${
+          isDarkActive
+            ? 'border-cinnabar/40 text-cinnabar-light hover:bg-cinnabar hover:text-white'
+            : 'border-cinnabar/20 text-cinnabar/80 hover:bg-cinnabar hover:text-white'
+        }`}
+      >
+        {activeLabel}
+      </a>
+    ) : (
+      <a
+        href="https://md.picasoft.net/LMlgl6FTRW-bTx3GgT2txQ"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        title="查看站点备份与提交记录"
+        aria-label="查看站点备份与提交记录"
+        className={`mt-1 text-xs px-3 py-1 rounded-full border transition-colors ${
+          isDarkActive
+            ? 'border-white/10 text-gray-400 hover:border-gray-300 hover:text-gray-200'
+            : 'border-ink-300/30 text-ink-400 hover:border-ink-500 hover:text-ink-500'
+        }`}
+      >
+        {emptyLabel}
+      </a>
+    );
+
+  const renderCardShell = (
+    key: string,
+    title: string,
+    mainUrl: string,
+    bottomAction: React.ReactNode
+  ) => (
+    <div
+      key={key}
+      className={`group relative rounded-2xl border p-5 flex flex-col items-center justify-between min-h-[106px] w-full hover:-translate-y-1 transition-all duration-500 cursor-pointer ${
+        isDarkActive
+          ? 'bg-midnight-card backdrop-blur-md border-midnight-border hover:bg-midnight-700/80 hover:border-cinnabar/50 hover:shadow-[0_8px_20px_rgba(0,0,0,0.5)]'
+          : 'bg-paper-100/75 backdrop-blur-[2px] border-ink-500/10 hover:shadow-[0_4px_12px_rgba(158,42,43,0.15)] hover:bg-paper-100/90 hover:border-cinnabar/30'
+      }`}
+      onClick={() => window.open(mainUrl, '_blank', 'noopener,noreferrer')}
+    >
+      <a
+        href={mainUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        title={`访问 ${stripHashes(title)} 官网`}
+        aria-label={`访问 ${stripHashes(title)} 官网`}
+        className={`text-lg font-bold mb-3 group-hover:text-cinnabar transition-colors pb-0.5 border-b border-transparent group-hover:border-cinnabar/20 text-center ${
+          isDarkActive ? 'text-gray-100' : 'text-ink-800'
+        }`}
+      >
+        {formatThemeRed(title, isDarkActive)}
+      </a>
+      {bottomAction}
+    </div>
   );
 
   return (
@@ -494,71 +720,61 @@ export default function App() {
             role="tablist"
             className="flex gap-4 flex-wrap justify-center pointer-events-auto p-2 rounded-full transition-all duration-500"
           >
-            <button 
-              role="tab"
-              aria-selected={currentCategory === 'pan' && !infoType}
-              aria-label="网盘资源分类"
-              className={getButtonClass(currentCategory === 'pan')} 
-              onClick={() => { setCurrentCategory('pan'); setInfoType(null); }}
-            >
-              网盘
-            </button>
-            <button 
-              role="tab"
-              aria-selected={currentCategory === 'online' && !infoType}
-              aria-label="在线影视分类"
-              className={getButtonClass(currentCategory === 'online')} 
-              onClick={() => { setCurrentCategory('online'); setInfoType(null); }}
-            >
-              在线
-            </button>
-            <button 
-              role="tab"
-              aria-selected={currentCategory === 'bt' && !infoType}
-              aria-label="磁力BT分类"
-              className={getButtonClass(currentCategory === 'bt')} 
-              onClick={() => { setCurrentCategory('bt'); setInfoType(null); }}
-            >
-              磁力
-            </button>
+            {infoType === 'emby'
+              ? EMBY_CATEGORY_TABS.map((tab) => (
+                  <button
+                    key={tab.key}
+                    role="tab"
+                    aria-selected={embyCategory === tab.key}
+                    aria-label={tab.ariaLabel}
+                    className={getButtonClass(embyCategory === tab.key)}
+                    onClick={() => setEmbyCategory(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))
+              : NORMAL_CATEGORY_TABS.map((tab) => (
+                  <button
+                    key={tab.key}
+                    role="tab"
+                    aria-selected={currentCategory === tab.key && !infoType}
+                    aria-label={tab.ariaLabel}
+                    className={getButtonClass(currentCategory === tab.key)}
+                    onClick={() => { setCurrentCategory(tab.key); updateInfoType(null); }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
           </div>
         </nav>
 
         {/* Content Area */}
-        <main className="w-[95%] min-h-[150px] relative transition-all duration-[800ms] ease-in-out mt-3">
-          
-          {infoType ? (
-             /* Info Panel View */
-            <div className={`w-full max-w-4xl mx-auto rounded-3xl p-8 border backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.05)] animate-fade-in-up transition-colors duration-700 ${
-              isDarkActive 
-                ? 'bg-midnight-800/85 border-white/10 text-gray-200' 
-                : 'bg-paper-50/80 border-ink-200/10 text-ink-800'
-            }`}>
-              {infoType === 'emby' ? (
-                <div className="space-y-4">
-                  <h3 className="text-2xl font-bold text-cinnabar-light text-center mb-6 border-b border-paper-300/30 pb-2">{formatThemeRed(EMBY_SECTION.title || 'Emby服', isDarkActive, { allowLinks: false })}</h3>
-                  <p className="leading-relaxed">{formatThemeRed(EMBY_SECTION.description, isDarkActive)}</p>
-                  <ul className={`list-disc pl-6 space-y-2 ${isDarkActive ? 'text-gray-300' : 'text-ink-700'}`}>
-                     <li><span className={`font-bold ${isDarkActive ? 'text-white' : 'text-ink-900'}`}>{formatThemeRed(EMBY_SECTION.publicLabel || '公益服', isDarkActive, { allowLinks: false })}：</span>{formatThemeRed(EMBY_SECTION.publicDesc !== undefined ? EMBY_SECTION.publicDesc : '无需付费，但可能有一定入服门槛。', isDarkActive)}
-                        <div className={`mt-1 text-sm flex flex-wrap gap-2 ${isDarkActive ? 'text-cinnabar-light' : 'text-indigo-stone'}`}>
-                           {EMBY_SECTION.publicServers.map(server => (
-                             <a key={server.name} href={server.url} target="_blank" rel="noopener noreferrer" className="hover:text-cinnabar underline">{formatThemeRed(server.name, isDarkActive, { allowLinks: false })}</a>
-                           ))}
-                        </div>
-                     </li>
-                     <li><span className={`font-bold ${isDarkActive ? 'text-white' : 'text-ink-900'}`}>{formatThemeRed(EMBY_SECTION.paidLabel || '付费服', isDarkActive, { allowLinks: false })}：</span>{formatThemeRed(EMBY_SECTION.paidDesc !== undefined ? EMBY_SECTION.paidDesc : '需要付费，但服务会相对比较稳定。', isDarkActive)}
-                        <div className={`mt-1 text-sm flex flex-wrap gap-2 ${isDarkActive ? 'text-cinnabar-light' : 'text-indigo-stone'}`}>
-                           {EMBY_SECTION.paidServers.map(server => (
-                             <a key={server.name} href={server.url} target="_blank" rel="noopener noreferrer" className="hover:text-cinnabar underline">{formatThemeRed(server.name, isDarkActive, { allowLinks: false })}</a>
-                           ))}
-                        </div>
-                     </li>
-                  </ul>
-                  <p className={`text-sm mt-4 italic border-t pt-4 leading-relaxed ${isDarkActive ? 'border-white/10 text-gray-400' : 'border-paper-300 text-ink-500'}`}>
-                     {formatThemeRed(EMBY_SECTION.notice, isDarkActive)}
-                  </p>
-                </div>
-              ) : (
+        <main className="w-[95%] min-h-[150px] relative transition-all duration-500 ease-out mt-3">
+          <AnimatePresence mode="wait">
+            {infoType === 'emby' && isEmbyNoticeOpen ? (
+              <motion.div
+                key="emby-notice-placeholder"
+                initial={false}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.08 }}
+                className="min-h-[260px] w-full"
+                aria-hidden="true"
+              />
+            ) : infoType === 'ok' ? (
+              /* TVBox Info Panel View */
+              <motion.div
+                key="tvbox-panel"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className={`w-full max-w-4xl mx-auto rounded-3xl p-8 border backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.05)] transition-colors duration-700 ${
+                  isDarkActive 
+                    ? 'bg-midnight-800/85 border-white/10 text-gray-200' 
+                    : 'bg-paper-50/80 border-ink-200/10 text-ink-800'
+                }`}
+              >
                 <div className="space-y-4">
                     <h3 className="text-2xl font-bold text-cinnabar-light text-center mb-6 border-b border-paper-300/30 pb-2">{formatThemeRed(OK_SECTION.title || 'TVBox', isDarkActive, { allowLinks: false })}</h3>
                     <p className="leading-relaxed">
@@ -575,80 +791,52 @@ export default function App() {
                         {formatThemeRed(OK_SECTION.notice, isDarkActive)}
                     </p>
                 </div>
-              )}
-            </div>
-          ) : (
-            /* Grid View - 网站卡片行排规格响应式布局（尺寸恒定不变） */
-            <div 
-              className="site-cards-grid animate-fade-in"
-              style={{
-                '--desktop-cols': cardCols,
-                '--tablet-cols': Math.min(cardCols, 3),
-                '--mobile-cols': Math.min(cardCols, 2),
-              } as React.CSSProperties}
-            >
-              {displayedSites.map((site) => (
-                <div 
-                  key={site.name} 
-                  className={`group relative rounded-2xl border p-5 flex flex-col items-center justify-between min-h-[106px] w-full hover:-translate-y-1 transition-all duration-500 cursor-pointer ${
-                    isDarkActive
-                      ? 'bg-midnight-card backdrop-blur-md border-midnight-border hover:bg-midnight-700/80 hover:border-cinnabar/50 hover:shadow-[0_8px_20px_rgba(0,0,0,0.5)]'
-                      : 'bg-paper-100/75 backdrop-blur-[2px] border-ink-500/10 hover:shadow-[0_4px_12px_rgba(158,42,43,0.15)] hover:bg-paper-100/90 hover:border-cinnabar/30'
-                  }`}
-                  onClick={() => window.open(site.main_url, "_blank")}
-                >
-                    <a 
-                        href={site.main_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        title={`访问 ${stripHashes(site.name)} 官网`}
-                        aria-label={`访问 ${stripHashes(site.name)} 官网`}
-                        className={`text-lg font-bold mb-3 group-hover:text-cinnabar transition-colors pb-0.5 border-b border-transparent group-hover:border-cinnabar/20 text-center ${
-                          isDarkActive ? 'text-gray-100' : 'text-ink-800'
-                        }`}
-                    >
-                        {formatThemeRed(site.name, isDarkActive)}
-                    </a>
-                    
-                    {site.backup_url ? (
-                        <a 
-                            href={site.backup_url} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            title={`${stripHashes(site.name)} 备用地址`}
-                            aria-label={`${stripHashes(site.name)} 备用地址`}
-                            className={`mt-1 text-xs px-3 py-1 rounded-full border transition-colors ${
-                              isDarkActive 
-                                ? 'border-cinnabar/40 text-cinnabar-light hover:bg-cinnabar hover:text-white' 
-                                : 'border-cinnabar/20 text-cinnabar/80 hover:bg-cinnabar hover:text-white'
-                            }`}
-                        >
-                            备份网址
-                        </a>
-                    ) : (
-                        <a
-                            href="https://md.picasoft.net/LMlgl6FTRW-bTx3GgT2txQ"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            title="查看站点备份与提交记录"
-                            aria-label="查看站点备份与提交记录"
-                            className={`mt-1 text-xs px-3 py-1 rounded-full border transition-colors ${
-                              isDarkActive 
-                                ? 'border-white/10 text-gray-400 hover:border-gray-300 hover:text-gray-200' 
-                                : 'border-ink-300/30 text-ink-400 hover:border-ink-500 hover:text-ink-500'
-                            }`}
-                        >
-                            没有备份
-                        </a>
+              </motion.div>
+            ) : (
+              /* Grid View - 网站卡片行排规格响应式布局（尺寸恒定不变） */
+              <motion.div
+                key={infoType === 'emby' ? 'emby-grid' : 'sites-grid'}
+                initial={{ opacity: 0, y: -12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.75, ease: [0.33, 1, 0.68, 1] }}
+                className="site-cards-grid"
+                style={{
+                  '--desktop-cols': activeCols,
+                  '--tablet-cols': Math.min(activeCols, 3),
+                  '--mobile-cols': Math.min(activeCols, 2),
+                } as React.CSSProperties}
+              >
+                {infoType === 'emby'
+                  ? displayedEmbyServers.map((server, idx) =>
+                      renderCardShell(
+                        `emby-${embyCategory}-${server.name}-${idx}`,
+                        server.name,
+                        server.url,
+                        renderCardPill(
+                          server.tg_url,
+                          '电报地址',
+                          `${stripHashes(server.name)} 电报地址`,
+                          '没有地址'
+                        )
+                      )
+                    )
+                  : displayedSites.map((site) =>
+                      renderCardShell(
+                        site.name,
+                        site.name,
+                        site.main_url,
+                        renderCardPill(
+                          site.backup_url,
+                          '备份网址',
+                          `${stripHashes(site.name)} 备用地址`,
+                          '没有备份'
+                        )
+                      )
                     )}
-                </div>
-              ))}
-            </div>
-          )}
-
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
 
         {/* Page Bottom Notes & Footer */}
@@ -707,10 +895,10 @@ export default function App() {
                     <button 
                         onClick={() => toggleInfo('emby')}
                         className={getButtonClass(infoType === 'emby', true, true)}
-                        title={stripHashes(EMBY_SECTION.title || 'Emby服')}
-                        aria-label={stripHashes(EMBY_SECTION.title || 'Emby服')}
+                        title={stripHashes(embyButtonTitle)}
+                        aria-label={stripHashes(embyButtonTitle)}
                     >
-                        {formatThemeRed(EMBY_SECTION.title || 'Emby服', isDarkActive, { allowLinks: false })}
+                        {formatThemeRed(embyButtonTitle, isDarkActive, { allowLinks: false })}
                     </button>
                 </div>
 
@@ -746,6 +934,107 @@ export default function App() {
             <ActionButtons />
         </div>
       </div>
+
+      {/* 首次点击 Emby服 或首次打开 /emby 提示弹窗 */}
+      <AnimatePresence>
+        {isEmbyNoticeOpen && (
+          <motion.div
+            initial={false}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
+            onClick={() => setIsEmbyNoticeOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="emby-notice-modal-title"
+          >
+            <motion.div
+              initial={false}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className={`relative w-full max-w-lg rounded-3xl border p-6 sm:p-8 shadow-2xl transition-colors duration-300 bg-paper-texture ${
+                isDarkActive
+                  ? 'bg-[#080c14] border-white/15 text-gray-200'
+                  : 'bg-paper-100 border-ink-500/15 text-ink-800'
+              }`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setIsEmbyNoticeOpen(false)}
+                aria-label="关闭提示"
+                className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors cursor-pointer ${
+                  isDarkActive
+                    ? 'text-gray-400 hover:text-white hover:bg-white/10'
+                    : 'text-ink-500 hover:text-ink-900 hover:bg-ink-500/10'
+                }`}
+              >
+                ✕
+              </button>
+
+              <h3
+                id="emby-notice-modal-title"
+                className={`text-xl font-bold text-center mb-4 pb-3 border-b ${
+                  isDarkActive ? 'text-cinnabar-light border-white/10' : 'text-cinnabar border-ink-500/10'
+                }`}
+              >
+                {formatThemeRed(embyButtonTitle, isDarkActive, { allowLinks: false })} 说明
+              </h3>
+
+              <div className="space-y-3 text-sm sm:text-base leading-relaxed">
+                <p>
+                  {formatThemeRed(
+                    embySection.description || '没有各种广告和高画质是 Emby服/Jellyfin 服的特点，它们大致分为以下3类：',
+                    isDarkActive
+                  )}
+                </p>
+                <ul className={`space-y-2 ${isDarkActive ? 'text-gray-300' : 'text-ink-700'}`}>
+                  <li>
+                    <span className={`font-bold ${isDarkActive ? 'text-white' : 'text-ink-900'}`}>
+                      {formatThemeRed(embySection.publicLabel || '公益服', isDarkActive, { allowLinks: false })}：
+                    </span>
+                    {formatThemeRed(embySection.publicDesc ?? '无需付费，但可能有一定入服门槛。', isDarkActive)}
+                  </li>
+                  <li>
+                    <span className={`font-bold ${isDarkActive ? 'text-white' : 'text-ink-900'}`}>
+                      {formatThemeRed(embySection.paidLabel || '付费服', isDarkActive, { allowLinks: false })}：
+                    </span>
+                    {formatThemeRed(embySection.paidDesc ?? '需要付费，但服务会相对比较稳定。', isDarkActive)}
+                  </li>
+                  <li>
+                    <span className={`font-bold ${isDarkActive ? 'text-white' : 'text-ink-900'}`}>
+                      {formatThemeRed(embySection.airportLabel || '机场服', isDarkActive, { allowLinks: false })}：
+                    </span>
+                    {formatThemeRed(embySection.airportDesc ?? '需要付费，你购买的机场附赠的服务。', isDarkActive)}
+                  </li>
+                </ul>
+                <p
+                  className={`pt-3 mt-2 border-t font-medium ${
+                    isDarkActive ? 'border-white/10 text-cinnabar-light' : 'border-ink-500/10 text-cinnabar'
+                  }`}
+                >
+                  {formatThemeRed(
+                    embySection.notice || '注意：Emby服和机场类似，优先月付，跑路无门。',
+                    isDarkActive
+                  )}
+                </p>
+              </div>
+
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setIsEmbyNoticeOpen(false)}
+                  className="px-8 h-10 rounded-full font-serif font-bold text-sm bg-cinnabar/80 hover:bg-cinnabar text-paper-50 shadow-md shadow-cinnabar/25 transition-all duration-300 hover:scale-105 cursor-pointer"
+                >
+                  我知道了
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       
       <style>{`
         @keyframes fadeInUp {

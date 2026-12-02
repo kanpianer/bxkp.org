@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-02",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -492,40 +492,130 @@
   ],
   "emby": {
     "title": "Emby服",
-    "description": "没有各种广告和高画质是 Emby服/Jellyfin 服的特点，更多的影视服为 Emby 服，它们大致分为以下两类：",
+    "description": "没有各种广告和高画质是 Emby服/Jellyfin 服的特点，它们大致分为以下3类：",
     "publicLabel": "公益服",
     "publicDesc": "无需付费，但可能有一定入服门槛。",
     "paidLabel": "付费服",
     "paidDesc": "需要付费，但服务会相对比较稳定。",
+    "airportLabel": "机场服",
+    "airportDesc": "需要付费，你购买的机场附赠的服务。",
     "publicServers": [
       {
+        "name": "OkEmby",
+        "url": "https://t.me/okemby_bot",
+        "tg_url": "https://t.me/OkEmbyChat"
+      },
+      {
         "name": "二次元Emby",
-        "url": "https://intro.bgp.yt/"
+        "url": "https://intro.bgp.yt/",
+        "tg_url": "https://t.me/nijigen_emby"
       },
       {
         "name": "Gir Society",
-        "url": "https://discord.gg/WHxeZ3aTtb"
+        "url": "https://discord.gg/WHxeZ3aTtb",
+        "tg_url": ""
       },
       {
-        "name": "公益服星空指南",
-        "url": "https://t.me/embyxk"
+        "name": "GeeTV",
+        "url": "https://gemby.pro",
+        "tg_url": "https://t.me/+YRjNGaGNKQo2MDU1"
       }
     ],
     "paidServers": [
       {
-        "name": "1111Emby",
-        "url": "https://plan.emby.moe/"
-      },
-      {
-        "name": "MICU",
-        "url": "https://t.me/micu_user_bot"
-      },
-      {
         "name": "终点站+",
-        "url": "https://zdz.best"
+        "url": "https://zdz.best/",
+        "tg_url": "https://t.me/EmbyPublic"
+      },
+      {
+        "name": "MICU「公费」",
+        "url": "https://shop.micu.me",
+        "tg_url": "https://t.me/micu_user_bot"
+      },
+      {
+        "name": "GeeTV",
+        "url": "https://gemby.pro",
+        "tg_url": "https://t.me/+YRjNGaGNKQo2MDU1"
+      },
+      {
+        "name": "BlackCat Media",
+        "url": "https://hello-blackcat.com",
+        "tg_url": "https://t.me/blackcatfilmvip"
+      },
+      {
+        "name": "蘑菇Emby",
+        "url": "https://mooguu.net",
+        "tg_url": "https://t.me/mooguu_group1"
+      },
+      {
+        "name": "UHDNow",
+        "url": "https://www.uhdnow.com",
+        "tg_url": "https://t.me/uhd_chat"
+      },
+      {
+        "name": "云海EMBY",
+        "url": "https://mart.oceancloud.asia",
+        "tg_url": "https://t.me/oceancloudembygroup"
+      },
+      {
+        "name": "Robo",
+        "url": "https://shop.91ai.de",
+        "tg_url": "https://t.me/roboemby_bot"
+      },
+      {
+        "name": "hxd emby",
+        "url": "https://faka.nvidia.rip",
+        "tg_url": "https://t.me/hxdemby"
+      },
+      {
+        "name": "AlphaTV",
+        "url": "https://faka.alphatvapp.top",
+        "tg_url": "https://t.me/alphatvchat"
+      },
+      {
+        "name": "IrisEmby",
+        "url": "https://buy.irisnb.com",
+        "tg_url": "https://t.me/IrisEmby_Group"
+      },
+      {
+        "name": "YounoEmby",
+        "url": "https://faka2.2211111.xyz",
+        "tg_url": "https://t.me/younoyesorno"
+      },
+      {
+        "name": "Emby丨影",
+        "url": "https://ying.wedg.top",
+        "tg_url": "https://t.me/didiwedg"
       }
     ],
-    "notice": "* 购买前确保你可以访问相关Emby服线路。文中提到的Emby服仅作为示例展示，不是广告。"
+    "airportServers": [
+      {
+        "name": "精靈學院",
+        "url": "https://info.riolu.icu",
+        "tg_url": "https://t.me/riolu_online"
+      },
+      {
+        "name": "EdNovas云",
+        "url": "https://www.ednovas.org",
+        "tg_url": "https://t.me/ednovasyun"
+      },
+      {
+        "name": "CitrusLab",
+        "url": "https://cotota.app",
+        "tg_url": ""
+      },
+      {
+        "name": "EasyInternet",
+        "url": "https://www.int52.com",
+        "tg_url": ""
+      },
+      {
+        "name": "rancho",
+        "url": "https://mcfby.com",
+        "tg_url": ""
+      }
+    ],
+    "notice": "注意：Emby服和机场类似，优先月付，跑路无门。"
   },
   "ok": {
     "title": "TVBox",
@@ -655,6 +745,10 @@
   "cardLayout": {
     "rows": 3,
     "cols": 5
+  },
+  "embyCardLayout": {
+    "rows": 3,
+    "cols": 3
   },
   "quickNav": {
     "icon": "/jkdh-icon.png",
