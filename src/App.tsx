@@ -56,6 +56,8 @@ export default function App() {
     if (typeof window === 'undefined') return false;
     return getInfoTypeFromPath(window.location.pathname) === 'emby' && !hasSeenEmbyNoticeInStorage();
   });
+  const [justClosedEmbyNotice, setJustClosedEmbyNotice] = useState(false);
+  const [suppressCardHover, setSuppressCardHover] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   // 网站卡片行排规格（行为竖向，排为横向）
@@ -64,6 +66,23 @@ export default function App() {
   const [embySection, setEmbySection] = useState<EmbySection>(EMBY_SECTION);
 
   const hasSeenEmbyNoticeRef = useRef<boolean>(hasSeenEmbyNoticeInStorage());
+  const lastPointerTypeRef = useRef<string>('mouse');
+  const closeNoticeMetaRef = useRef<{ x: number; y: number; time: number; pointerType: string }>({
+    x: 0,
+    y: 0,
+    time: 0,
+    pointerType: 'mouse',
+  });
+
+  useEffect(() => {
+    const trackPointerType = (e: PointerEvent) => {
+      if (e.pointerType) {
+        lastPointerTypeRef.current = e.pointerType;
+      }
+    };
+    window.addEventListener('pointerdown', trackPointerType, { capture: true, passive: true });
+    return () => window.removeEventListener('pointerdown', trackPointerType, true);
+  }, []);
 
   const checkHasSeenEmbyNotice = (): boolean => {
     try {
@@ -88,8 +107,32 @@ export default function App() {
   const openEmbyNoticeIfFirstTime = () => {
     if (!checkHasSeenEmbyNotice()) {
       markEmbyNoticeSeen();
+      setJustClosedEmbyNotice(false);
+      setSuppressCardHover(false);
       setIsEmbyNoticeOpen(true);
     }
+  };
+
+  const closeEmbyNotice = (e?: React.SyntheticEvent | React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const clientX = e && 'clientX' in e && typeof e.clientX === 'number' ? e.clientX : 0;
+    const clientY = e && 'clientY' in e && typeof e.clientY === 'number' ? e.clientY : 0;
+    const nativePointerType =
+      e && 'nativeEvent' in e && e.nativeEvent && 'pointerType' in e.nativeEvent && typeof (e.nativeEvent as PointerEvent).pointerType === 'string'
+        ? (e.nativeEvent as PointerEvent).pointerType
+        : '';
+    closeNoticeMetaRef.current = {
+      x: clientX,
+      y: clientY,
+      time: Date.now(),
+      pointerType: nativePointerType || lastPointerTypeRef.current || 'mouse',
+    };
+    setSuppressCardHover(true);
+    setJustClosedEmbyNotice(true);
+    setIsEmbyNoticeOpen(false);
   };
 
   useEffect(() => {
@@ -186,7 +229,7 @@ export default function App() {
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsEmbyNoticeOpen(false);
+        closeEmbyNotice();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -195,6 +238,54 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isEmbyNoticeOpen]);
+
+  // 关闭提示弹窗后抑制卡片区的穿透点击与静止鼠标误触发 hover，直到发生真实指针移动或触控结束
+  useEffect(() => {
+    if (!suppressCardHover) return;
+
+    const EXIT_GUARD_MS = 260;
+    let releaseTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const releaseWhenReady = () => {
+      const elapsed = Date.now() - closeNoticeMetaRef.current.time;
+      if (elapsed >= EXIT_GUARD_MS) {
+        setSuppressCardHover(false);
+      } else if (!releaseTimer) {
+        releaseTimer = setTimeout(() => {
+          setSuppressCardHover(false);
+        }, EXIT_GUARD_MS - elapsed);
+      }
+    };
+
+    // 若用户通过触屏关闭弹窗（无持续 hover 光标），在退场保护期后自动恢复卡片可点击
+    if (closeNoticeMetaRef.current.pointerType === 'touch') {
+      releaseWhenReady();
+    }
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        releaseWhenReady();
+        return;
+      }
+      const meta = closeNoticeMetaRef.current;
+      const dist = Math.hypot(e.clientX - meta.x, e.clientY - meta.y);
+      if (dist > 4) {
+        releaseWhenReady();
+      }
+    };
+
+    const handleTouchStart = () => {
+      releaseWhenReady();
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    return () => {
+      if (releaseTimer) clearTimeout(releaseTimer);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('touchstart', handleTouchStart);
+    };
+  }, [suppressCardHover]);
 
   // 在网页空白处快速连续点击5次，打开 CMS 内容管理界面 (域名/dtms/)
   useEffect(() => {
@@ -438,6 +529,8 @@ export default function App() {
   }, [infoType, isEmbyNoticeOpen]);
 
   const updateInfoType = (nextType: InfoType, syncHistory = true) => {
+    setJustClosedEmbyNotice(false);
+    setSuppressCardHover(false);
     setInfoType(nextType);
     if (syncHistory && typeof window !== 'undefined') {
       const targetPath = getPathFromInfoType(nextType);
@@ -451,6 +544,7 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const nextType = getInfoTypeFromPath(window.location.pathname);
+      setJustClosedEmbyNotice(false);
       setInfoType(nextType);
       if (nextType === 'emby') {
         setEmbyCategory('paid');
@@ -756,8 +850,7 @@ export default function App() {
                 key="emby-notice-placeholder"
                 initial={false}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.08 }}
+                exit={{ opacity: 0, transition: { duration: 0.04 } }}
                 className="min-h-[260px] w-full"
                 aria-hidden="true"
               />
@@ -765,10 +858,10 @@ export default function App() {
               /* TVBox Info Panel View */
               <motion.div
                 key="tvbox-panel"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                exit={{ opacity: 0, transition: { duration: 0.1, ease: 'easeOut' } }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 className={`w-full max-w-4xl mx-auto rounded-3xl p-8 border backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.05)] transition-colors duration-700 ${
                   isDarkActive 
                     ? 'bg-midnight-800/85 border-white/10 text-gray-200' 
@@ -796,11 +889,17 @@ export default function App() {
               /* Grid View - 网站卡片行排规格响应式布局（尺寸恒定不变） */
               <motion.div
                 key={infoType === 'emby' ? 'emby-grid' : 'sites-grid'}
-                initial={{ opacity: 0, y: -12 }}
+                initial={{ opacity: 0, y: justClosedEmbyNotice ? -14 : -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 6 }}
-                transition={{ duration: 0.75, ease: [0.33, 1, 0.68, 1] }}
-                className="site-cards-grid"
+                exit={{ opacity: 0, transition: { duration: 0.1, ease: 'easeOut' } }}
+                transition={{
+                  duration: justClosedEmbyNotice ? 0.65 : 0.18,
+                  ease: [0.22, 1, 0.36, 1]
+                }}
+                onAnimationComplete={() => {
+                  if (justClosedEmbyNotice) setJustClosedEmbyNotice(false);
+                }}
+                className={`site-cards-grid ${suppressCardHover ? 'pointer-events-none' : ''}`}
                 style={{
                   '--desktop-cols': activeCols,
                   '--tablet-cols': Math.min(activeCols, 3),
@@ -944,7 +1043,7 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
-            onClick={() => setIsEmbyNoticeOpen(false)}
+            onClick={closeEmbyNotice}
             role="dialog"
             aria-modal="true"
             aria-labelledby="emby-notice-modal-title"
@@ -963,7 +1062,7 @@ export default function App() {
             >
               <button
                 type="button"
-                onClick={() => setIsEmbyNoticeOpen(false)}
+                onClick={(e) => closeEmbyNotice(e)}
                 aria-label="关闭提示"
                 className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors cursor-pointer ${
                   isDarkActive
@@ -1025,7 +1124,7 @@ export default function App() {
               <div className="mt-6 flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setIsEmbyNoticeOpen(false)}
+                  onClick={(e) => closeEmbyNotice(e)}
                   className="px-8 h-10 rounded-full font-serif font-bold text-sm bg-cinnabar/80 hover:bg-cinnabar text-paper-50 shadow-md shadow-cinnabar/25 transition-all duration-300 hover:scale-105 cursor-pointer"
                 >
                   我知道了
