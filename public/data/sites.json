@@ -511,6 +511,11 @@
         "tg_url": "https://t.me/nijigen_emby"
       },
       {
+        "name": "MYGO公益新番",
+        "url": "https://t.me/mygoembybot",
+        "tg_url": "https://t.me/mygoemby"
+      },
+      {
         "name": "Gir Society",
         "url": "https://discord.gg/WHxeZ3aTtb",
         "tg_url": ""
@@ -628,7 +633,7 @@
     "notice": "注意：Emby服和机场类似，优先月付，跑路无门。"
   },
   "ok": {
-    "title": "TVBox",
+    "title": "视频软件",
     "description": "TVBox 和 Nuvio 使用起来和 Emby 差不多，TVBox 一般在客户端填写好资源仓库地址就可以了。Nuvio 到插件商店获取 Manifest 资源接口，注册账号可以同步观看记录和资源接口。",
     "resources": [
       {
