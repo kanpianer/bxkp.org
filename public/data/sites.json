@@ -523,14 +523,19 @@
     ],
     "paidServers": [
       {
-        "name": "终点站+",
-        "url": "https://zdz.best/",
-        "tg_url": "https://t.me/EmbyPublic"
+        "name": "Temby「公费」",
+        "url": "https://temby.tv",
+        "tg_url": "https://t.me/temby_group"
       },
       {
         "name": "MICU「公费」",
         "url": "https://shop.micu.me",
         "tg_url": "https://t.me/micu_user_bot"
+      },
+      {
+        "name": "终点站+",
+        "url": "https://zdz.best/",
+        "tg_url": "https://t.me/EmbyPublic"
       },
       {
         "name": "GeeTV",
@@ -749,7 +754,7 @@
   },
   "embyCardLayout": {
     "rows": 3,
-    "cols": 3
+    "cols": 2
   },
   "quickNav": {
     "icon": "/jkdh-icon.png",
