@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-13",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -591,27 +591,32 @@
     "airportServers": [
       {
         "name": "精靈學院",
-        "url": "https://info.riolu.icu",
+        "url": "https://jiakuan.link/jlxy",
         "tg_url": "https://t.me/riolu_online"
       },
       {
         "name": "EdNovas云",
-        "url": "https://www.ednovas.org",
+        "url": "https://jiakuan.link/edn",
         "tg_url": "https://t.me/ednovasyun"
       },
       {
         "name": "CitrusLab",
-        "url": "https://cotota.app",
+        "url": "https://jiakuan.link/cl",
         "tg_url": ""
       },
       {
         "name": "EasyInternet",
-        "url": "https://www.int52.com",
+        "url": "https://jiakuan.link/easy",
         "tg_url": ""
       },
       {
         "name": "rancho",
-        "url": "https://mcfby.com",
+        "url": "https://jiakuan.link/rancho",
+        "tg_url": ""
+      },
+      {
+        "name": "Cherry Link",
+        "url": "https://jiakuan.link/cherry",
         "tg_url": ""
       }
     ],
@@ -735,8 +740,8 @@
         "enabled": true
       }
     ],
-    "activeVideoId": "pv-1",
-    "activeExpiresAt": 1796903735253
+    "activeVideoId": "pv-2",
+    "activeExpiresAt": 1800791735253
   },
   "cardLayout": {
     "rows": 3,
