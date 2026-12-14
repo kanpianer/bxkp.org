@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13",
+  "updatedAt": "2026-12-14",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -691,7 +691,11 @@
       },
       {
         "name": "bxkp.sld.tw",
-        "url": "https://bxkp.sld.tw/"
+        "url": "https://bxkp.sld.tw"
+      },
+      {
+        "name": "bxkp.na.am",
+        "url": "https://bxkp.na.am"
       }
     ],
     "relatedSites": [
