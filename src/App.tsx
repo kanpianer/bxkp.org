@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { SITES, EMBY_SECTION, OK_SECTION, FOOTER_SECTION, QUICK_NAV, CARD_LAYOUT, EMBY_CARD_LAYOUT, CardLayout, EmbySection } from '../constants';
+import { SITES, EMBY_SECTION, OK_SECTION, FOOTER_SECTION, QUICK_NAV, CARD_LAYOUT, EMBY_CARD_LAYOUT, VIDEO_CARD_LAYOUT, DEFAULT_VIDEO_CARD_LAYOUT, CardLayout, EmbySection } from '../constants';
 import { Category, EmbyCategory, InfoType } from './types';
 import { formatThemeRed, stripHashes } from './utils';
 import InkCanvas from './components/InkCanvas';
@@ -10,7 +10,11 @@ import SecretPanel from './components/SecretPanel';
 
 // Theme switch transition duration in milliseconds
 const THEME_TRANSITION_DURATION = 800;
-const EMBY_NOTICE_STORAGE_KEY = 'bxkp_emby_notice_seen';
+type NoticeType = NonNullable<InfoType>;
+const NOTICE_STORAGE_KEYS: Record<NoticeType, string> = {
+  emby: 'bxkp_emby_notice_seen',
+  ok: 'bxkp_tvbox_notice_seen',
+};
 
 const NORMAL_CATEGORY_TABS: Array<{ key: Category; label: string; ariaLabel: string }> = [
   { key: 'pan', label: '网盘', ariaLabel: '网盘资源分类' },
@@ -37,9 +41,9 @@ function getPathFromInfoType(type: InfoType): string {
   return '/';
 }
 
-function hasSeenEmbyNoticeInStorage(): boolean {
+function hasSeenNoticeInStorage(type: NoticeType): boolean {
   try {
-    return typeof window !== 'undefined' && localStorage.getItem(EMBY_NOTICE_STORAGE_KEY) === '1';
+    return typeof window !== 'undefined' && localStorage.getItem(NOTICE_STORAGE_KEYS[type]) === '1';
   } catch (_) {
     return false;
   }
@@ -52,20 +56,22 @@ export default function App() {
     typeof window !== 'undefined' ? getInfoTypeFromPath(window.location.pathname) : null
   );
   const [isSecretOpen, setIsSecretOpen] = useState(false);
-  const [isEmbyNoticeOpen, setIsEmbyNoticeOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return getInfoTypeFromPath(window.location.pathname) === 'emby' && !hasSeenEmbyNoticeInStorage();
+  const [openNotice, setOpenNotice] = useState<InfoType>(() => {
+    if (typeof window === 'undefined') return null;
+    const type = getInfoTypeFromPath(window.location.pathname);
+    return type && !hasSeenNoticeInStorage(type) ? type : null;
   });
-  const [justClosedEmbyNotice, setJustClosedEmbyNotice] = useState(false);
+  const [justClosedNotice, setJustClosedNotice] = useState(false);
   const [suppressCardHover, setSuppressCardHover] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   // 网站卡片行排规格（行为竖向，排为横向）
   const [cardLayout, setCardLayout] = useState<CardLayout>(CARD_LAYOUT);
   const [embyCardLayout, setEmbyCardLayout] = useState<CardLayout>(EMBY_CARD_LAYOUT);
+  const [videoCardLayout, setVideoCardLayout] = useState<CardLayout>(VIDEO_CARD_LAYOUT);
   const [embySection, setEmbySection] = useState<EmbySection>(EMBY_SECTION);
 
-  const hasSeenEmbyNoticeRef = useRef<boolean>(hasSeenEmbyNoticeInStorage());
+  const seenNoticesRef = useRef(new Set<NoticeType>());
   const lastPointerTypeRef = useRef<string>('mouse');
   const closeNoticeMetaRef = useRef<{ x: number; y: number; time: number; pointerType: string }>({
     x: 0,
@@ -84,36 +90,7 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', trackPointerType, true);
   }, []);
 
-  const checkHasSeenEmbyNotice = (): boolean => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        return localStorage.getItem(EMBY_NOTICE_STORAGE_KEY) === '1';
-      }
-    } catch (_) {
-      // fallback to in-memory ref when storage is unavailable
-    }
-    return hasSeenEmbyNoticeRef.current;
-  };
-
-  const markEmbyNoticeSeen = () => {
-    hasSeenEmbyNoticeRef.current = true;
-    try {
-      localStorage.setItem(EMBY_NOTICE_STORAGE_KEY, '1');
-    } catch (_) {
-      // ignore storage errors
-    }
-  };
-
-  const openEmbyNoticeIfFirstTime = () => {
-    if (!checkHasSeenEmbyNotice()) {
-      markEmbyNoticeSeen();
-      setJustClosedEmbyNotice(false);
-      setSuppressCardHover(false);
-      setIsEmbyNoticeOpen(true);
-    }
-  };
-
-  const closeEmbyNotice = (e?: React.SyntheticEvent | React.MouseEvent) => {
+  const closeNotice = (e?: React.SyntheticEvent | React.MouseEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -131,8 +108,8 @@ export default function App() {
       pointerType: nativePointerType || lastPointerTypeRef.current || 'mouse',
     };
     setSuppressCardHover(true);
-    setJustClosedEmbyNotice(true);
-    setIsEmbyNoticeOpen(false);
+    setJustClosedNotice(true);
+    setOpenNotice(null);
   };
 
   useEffect(() => {
@@ -146,6 +123,7 @@ export default function App() {
           if (data?.embyCardLayout) {
             setEmbyCardLayout(data.embyCardLayout);
           }
+          setVideoCardLayout(data?.videoCardLayout ?? VIDEO_CARD_LAYOUT);
           if (data?.emby) {
             setEmbySection(data.emby);
           }
@@ -161,7 +139,9 @@ export default function App() {
   const cardRows = typeof cardLayout?.rows === 'number' && cardLayout.rows >= 0 ? cardLayout.rows : 5;
   const embyCols = typeof embyCardLayout?.cols === 'number' && embyCardLayout.cols > 0 ? embyCardLayout.cols : 4;
   const embyRows = typeof embyCardLayout?.rows === 'number' && embyCardLayout.rows >= 0 ? embyCardLayout.rows : 5;
-  const activeCols = infoType === 'emby' ? embyCols : cardCols;
+  const videoCols = Number.isInteger(videoCardLayout.cols) && videoCardLayout.cols > 0 ? Math.min(videoCardLayout.cols, 10) : DEFAULT_VIDEO_CARD_LAYOUT.cols;
+  const videoRows = Number.isInteger(videoCardLayout.rows) && videoCardLayout.rows >= 0 ? videoCardLayout.rows : DEFAULT_VIDEO_CARD_LAYOUT.rows;
+  const activeCols = infoType === 'emby' ? embyCols : infoType === 'ok' ? videoCols : cardCols;
 
   // 左上角快捷导航链接解析（支持逗号/换行分隔的多镜像分流）
   const quickNavConfig = FOOTER_SECTION.quickNav || QUICK_NAV;
@@ -217,19 +197,24 @@ export default function App() {
     isSecretOpenRef.current = isSecretOpen;
   }, [isSecretOpen]);
 
-  const isEmbyNoticeOpenRef = useRef(isEmbyNoticeOpen);
+  const openNoticeRef = useRef(openNotice);
   useEffect(() => {
-    isEmbyNoticeOpenRef.current = isEmbyNoticeOpen;
-  }, [isEmbyNoticeOpen]);
+    openNoticeRef.current = openNotice;
+  }, [openNotice]);
 
   useEffect(() => {
-    if (!isEmbyNoticeOpen) return;
-    markEmbyNoticeSeen();
+    if (!openNotice) return;
+    seenNoticesRef.current.add(openNotice);
+    try {
+      localStorage.setItem(NOTICE_STORAGE_KEYS[openNotice], '1');
+    } catch (_) {
+      // Keep the in-memory state when storage is unavailable.
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        closeEmbyNotice();
+        closeNotice();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -237,7 +222,7 @@ export default function App() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isEmbyNoticeOpen]);
+  }, [openNotice]);
 
   // 关闭提示弹窗后抑制卡片区的穿透点击与静止鼠标误触发 hover，直到发生真实指针移动或触控结束
   useEffect(() => {
@@ -326,7 +311,7 @@ export default function App() {
 
     const registerTap = (target: Element | null) => {
       // 弹窗打开时不处理
-      if (isSecretOpenRef.current || isEmbyNoticeOpenRef.current) {
+      if (isSecretOpenRef.current || openNoticeRef.current) {
         resetClicks();
         return;
       }
@@ -505,8 +490,12 @@ export default function App() {
     return list;
   }, [embyCategory, embySection, embyRows, embyCols]);
 
+  const displayedVideoResources = videoRows > 0
+    ? OK_SECTION.resources.slice(0, videoRows * videoCols)
+    : OK_SECTION.resources;
+
   useEffect(() => {
-    if (infoType && !(infoType === 'emby' && isEmbyNoticeOpen)) {
+    if (infoType && !openNotice) {
       const positionToCategory = () => {
         if (categoryAnchorRef.current) {
           const rect = categoryAnchorRef.current.getBoundingClientRect();
@@ -526,13 +515,19 @@ export default function App() {
         clearTimeout(timer);
       };
     }
-  }, [infoType, isEmbyNoticeOpen]);
+  }, [infoType, openNotice]);
 
-  const updateInfoType = (nextType: InfoType, syncHistory = true) => {
-    setJustClosedEmbyNotice(false);
+  const updateSection = (nextType: InfoType) => {
+    setJustClosedNotice(false);
     setSuppressCardHover(false);
     setInfoType(nextType);
-    if (syncHistory && typeof window !== 'undefined') {
+    if (nextType === 'emby') setEmbyCategory('paid');
+    setOpenNotice(nextType && !seenNoticesRef.current.has(nextType) && !hasSeenNoticeInStorage(nextType) ? nextType : null);
+  };
+
+  const updateInfoType = (nextType: InfoType) => {
+    updateSection(nextType);
+    if (typeof window !== 'undefined') {
       const targetPath = getPathFromInfoType(nextType);
       const currentNormalized = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
       if (currentNormalized !== targetPath) {
@@ -543,34 +538,14 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const nextType = getInfoTypeFromPath(window.location.pathname);
-      setJustClosedEmbyNotice(false);
-      setInfoType(nextType);
-      if (nextType === 'emby') {
-        setEmbyCategory('paid');
-        openEmbyNoticeIfFirstTime();
-      } else {
-        setIsEmbyNoticeOpen(false);
-      }
+      updateSection(getInfoTypeFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const toggleInfo = (type: InfoType) => {
-    if (infoType === type) {
-      updateInfoType(null);
-      setIsEmbyNoticeOpen(false);
-      return;
-    }
-    if (type === 'emby') {
-      setEmbyCategory('paid');
-      updateInfoType('emby');
-      openEmbyNoticeIfFirstTime();
-      return;
-    }
-    setIsEmbyNoticeOpen(false);
-    updateInfoType(type);
+    updateInfoType(infoType === type ? null : type);
   };
 
   // Direct theme toggle (Click)
@@ -635,6 +610,7 @@ export default function App() {
   const footerLinkClass = `transition-colors duration-300 ${isDarkActive ? 'text-cinnabar-light hover:text-white' : 'text-cinnabar hover:text-cinnabar-hover'}`;
 
   const embyButtonTitle = embySection.title || EMBY_SECTION.title || 'Emby服';
+  const videoButtonTitle = OK_SECTION.title || '视频软件';
 
   // Action Buttons Component to avoid duplication
   const ActionButtons = () => (
@@ -650,10 +626,10 @@ export default function App() {
         <button 
             onClick={() => toggleInfo('ok')}
             className={getButtonClass(infoType === 'ok', true)}
-            title={stripHashes(OK_SECTION.title || 'TVBox')}
-            aria-label={stripHashes(OK_SECTION.title || 'TVBox')}
+            title={stripHashes(videoButtonTitle)}
+            aria-label={stripHashes(videoButtonTitle)}
         >
-            {formatThemeRed(OK_SECTION.title || 'TVBox', isDarkActive, { allowLinks: false })}
+            {formatThemeRed(videoButtonTitle, isDarkActive, { allowLinks: false })}
         </button>
     </>
   );
@@ -706,7 +682,7 @@ export default function App() {
   ) => (
     <div
       key={key}
-      className={`group relative rounded-2xl border p-5 flex flex-col items-center justify-between min-h-[106px] w-full hover:-translate-y-1 transition-all duration-500 cursor-pointer ${
+      className={`group relative rounded-2xl border p-5 flex flex-col items-center ${bottomAction ? 'justify-between' : 'justify-center'} min-h-[106px] w-full hover:-translate-y-1 transition-all duration-500 cursor-pointer ${
         isDarkActive
           ? 'bg-midnight-card backdrop-blur-md border-midnight-border hover:bg-midnight-700/80 hover:border-cinnabar/50 hover:shadow-[0_8px_20px_rgba(0,0,0,0.5)]'
           : 'bg-paper-100/75 backdrop-blur-[2px] border-ink-500/10 hover:shadow-[0_4px_12px_rgba(158,42,43,0.15)] hover:bg-paper-100/90 hover:border-cinnabar/30'
@@ -720,7 +696,7 @@ export default function App() {
         onClick={(e) => e.stopPropagation()}
         title={`访问 ${stripHashes(title)} 官网`}
         aria-label={`访问 ${stripHashes(title)} 官网`}
-        className={`text-lg font-bold mb-3 group-hover:text-cinnabar transition-colors pb-0.5 border-b border-transparent group-hover:border-cinnabar/20 text-center ${
+        className={`text-lg font-bold ${bottomAction ? 'mb-3' : ''} group-hover:text-cinnabar transition-colors pb-0.5 border-b border-transparent group-hover:border-cinnabar/20 text-center ${
           isDarkActive ? 'text-gray-100' : 'text-ink-800'
         }`}
       >
@@ -845,59 +821,28 @@ export default function App() {
         {/* Content Area */}
         <main className="w-[95%] min-h-[150px] relative transition-all duration-500 ease-out mt-3">
           <AnimatePresence mode="wait">
-            {infoType === 'emby' && isEmbyNoticeOpen ? (
+            {openNotice ? (
               <motion.div
-                key="emby-notice-placeholder"
+                key="notice-placeholder"
                 initial={false}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0, transition: { duration: 0.04 } }}
                 className="min-h-[260px] w-full"
                 aria-hidden="true"
               />
-            ) : infoType === 'ok' ? (
-              /* TVBox Info Panel View */
-              <motion.div
-                key="tvbox-panel"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, transition: { duration: 0.1, ease: 'easeOut' } }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className={`w-full max-w-4xl mx-auto rounded-3xl p-8 border backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.05)] transition-colors duration-700 ${
-                  isDarkActive 
-                    ? 'bg-midnight-800/85 border-white/10 text-gray-200' 
-                    : 'bg-paper-50/80 border-ink-200/10 text-ink-800'
-                }`}
-              >
-                <div className="space-y-4">
-                    <h3 className="text-2xl font-bold text-cinnabar-light text-center mb-6 border-b border-paper-300/30 pb-2">{formatThemeRed(OK_SECTION.title || 'TVBox', isDarkActive, { allowLinks: false })}</h3>
-                    <p className="leading-relaxed">
-                      {formatThemeRed(OK_SECTION.description, isDarkActive)}
-                    </p>
-                    <ul className={`list-disc pl-6 space-y-2 ${isDarkActive ? 'text-gray-300' : 'text-ink-700'}`}>
-                        {OK_SECTION.resources.map(res => (
-                          <li key={res.name}>
-                            <a href={res.url} target="_blank" rel="noopener noreferrer" className={`hover:text-cinnabar underline ${isDarkActive ? 'text-cinnabar-light' : 'text-indigo-stone'}`}>{formatThemeRed(res.name, isDarkActive, { allowLinks: false })}</a>
-                          </li>
-                        ))}
-                    </ul>
-                     <p className={`text-sm mt-4 italic border-t pt-4 leading-relaxed ${isDarkActive ? 'border-white/10 text-gray-400' : 'border-paper-300 text-ink-500'}`}>
-                        {formatThemeRed(OK_SECTION.notice, isDarkActive)}
-                    </p>
-                </div>
-              </motion.div>
             ) : (
               /* Grid View - 网站卡片行排规格响应式布局（尺寸恒定不变） */
               <motion.div
-                key={infoType === 'emby' ? 'emby-grid' : 'sites-grid'}
-                initial={{ opacity: 0, y: justClosedEmbyNotice ? -14 : -6 }}
+                key={`${infoType ?? 'sites'}-grid`}
+                initial={{ opacity: 0, y: justClosedNotice ? -14 : -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, transition: { duration: 0.1, ease: 'easeOut' } }}
                 transition={{
-                  duration: justClosedEmbyNotice ? 0.65 : 0.18,
+                  duration: justClosedNotice ? 0.65 : 0.18,
                   ease: [0.22, 1, 0.36, 1]
                 }}
                 onAnimationComplete={() => {
-                  if (justClosedEmbyNotice) setJustClosedEmbyNotice(false);
+                  if (justClosedNotice) setJustClosedNotice(false);
                 }}
                 className={`site-cards-grid ${suppressCardHover ? 'pointer-events-none' : ''}`}
                 style={{
@@ -920,19 +865,33 @@ export default function App() {
                         )
                       )
                     )
-                  : displayedSites.map((site) =>
-                      renderCardShell(
-                        site.name,
-                        site.name,
-                        site.main_url,
-                        renderCardPill(
-                          site.backup_url,
-                          '备份网址',
-                          `${stripHashes(site.name)} 备用地址`,
-                          '没有备份'
+                  : infoType === 'ok'
+                    ? displayedVideoResources.map((resource) =>
+                        renderCardShell(
+                          resource.url,
+                          resource.name,
+                          resource.url,
+                          renderCardPill(
+                            resource.backup_url,
+                            '备份网址',
+                            `${stripHashes(resource.name)} 备用地址`,
+                            '没有备份'
+                          )
                         )
                       )
-                    )}
+                    : displayedSites.map((site) =>
+                        renderCardShell(
+                          site.name,
+                          site.name,
+                          site.main_url,
+                          renderCardPill(
+                            site.backup_url,
+                            '备份网址',
+                            `${stripHashes(site.name)} 备用地址`,
+                            '没有备份'
+                          )
+                        )
+                      )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -1016,10 +975,10 @@ export default function App() {
                     <button 
                         onClick={() => toggleInfo('ok')}
                         className={getButtonClass(infoType === 'ok', true, true)}
-                        title={stripHashes(OK_SECTION.title || 'TVBox')}
-                        aria-label={stripHashes(OK_SECTION.title || 'TVBox')}
+                        title={stripHashes(videoButtonTitle)}
+                        aria-label={stripHashes(videoButtonTitle)}
                     >
-                        {formatThemeRed(OK_SECTION.title || 'TVBox', isDarkActive, { allowLinks: false })}
+                        {formatThemeRed(videoButtonTitle, isDarkActive, { allowLinks: false })}
                     </button>
                 </div>
             </div>
@@ -1034,19 +993,19 @@ export default function App() {
         </div>
       </div>
 
-      {/* 首次点击 Emby服 或首次打开 /emby 提示弹窗 */}
+      {/* 首次进入 Emby服或视频软件的提示弹窗 */}
       <AnimatePresence>
-        {isEmbyNoticeOpen && (
+        {openNotice && (
           <motion.div
             initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
-            onClick={closeEmbyNotice}
+            onClick={closeNotice}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="emby-notice-modal-title"
+            aria-labelledby="section-notice-modal-title"
           >
             <motion.div
               initial={false}
@@ -1062,7 +1021,7 @@ export default function App() {
             >
               <button
                 type="button"
-                onClick={(e) => closeEmbyNotice(e)}
+                onClick={closeNotice}
                 aria-label="关闭提示"
                 className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors cursor-pointer ${
                   isDarkActive
@@ -1074,14 +1033,20 @@ export default function App() {
               </button>
 
               <h3
-                id="emby-notice-modal-title"
+                id="section-notice-modal-title"
                 className={`text-xl font-bold text-center mb-4 pb-3 border-b ${
                   isDarkActive ? 'text-cinnabar-light border-white/10' : 'text-cinnabar border-ink-500/10'
                 }`}
               >
-                {formatThemeRed(embyButtonTitle, isDarkActive, { allowLinks: false })} 说明
+                {formatThemeRed(openNotice === 'emby' ? embyButtonTitle : videoButtonTitle, isDarkActive, { allowLinks: false })} 说明
               </h3>
 
+              {openNotice === 'ok' && (
+                <p className="text-sm sm:text-base leading-relaxed">
+                  {formatThemeRed([OK_SECTION.description, OK_SECTION.notice].filter(Boolean).join(''), isDarkActive)}
+                </p>
+              )}
+              {openNotice === 'emby' && (
               <div className="space-y-3 text-sm sm:text-base leading-relaxed">
                 <p>
                   {formatThemeRed(
@@ -1120,11 +1085,12 @@ export default function App() {
                   )}
                 </p>
               </div>
+              )}
 
               <div className="mt-6 flex justify-center">
                 <button
                   type="button"
-                  onClick={(e) => closeEmbyNotice(e)}
+                  onClick={closeNotice}
                   className="px-8 h-10 rounded-full font-serif font-bold text-sm bg-cinnabar/80 hover:bg-cinnabar text-paper-50 shadow-md shadow-cinnabar/25 transition-all duration-300 hover:scale-105 cursor-pointer"
                 >
                   我知道了

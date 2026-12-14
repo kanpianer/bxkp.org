@@ -605,7 +605,8 @@
       right: 0;
     }
 
-    #emby-config-card.has-popover-open {
+    #emby-config-card.has-popover-open,
+    #video-config-card.has-popover-open {
       z-index: 75;
     }
 
@@ -1663,7 +1664,8 @@
     }
 
     .ok-item-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr) auto;
       gap: 8px;
       align-items: center;
       background: var(--bg-card);
@@ -1675,8 +1677,13 @@
     }
 
     .ok-item-row .drag-handle {
+      grid-row: 1 / 3;
       padding: 4px;
       font-size: 1.15rem;
+    }
+
+    .ok-item-row .input-backup-url {
+      grid-column: 2 / -1;
     }
 
     .footer-backup-row {
@@ -1996,7 +2003,7 @@
       }
 
       .ok-item-row .drag-handle {
-        grid-row: 1 / 3;
+        grid-row: 1 / 4;
         align-self: center;
         padding: 6px 4px;
         font-size: 1.15rem;
@@ -2440,11 +2447,48 @@
           </div>
         </div>
 
-        <!-- TVBox 配置卡片 -->
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px;">
-          <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--indigo); margin-bottom: 12px;">
-            📺 右侧按钮：TVBox专区配置
-          </h3>
+        <!-- 视频软件配置卡片 -->
+        <div id="video-config-card" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 20px; position: relative;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--indigo); margin: 0;">📺 右侧按钮：视频软件专区配置</h3>
+            <div class="grid-spec-dropdown-wrap" id="video-grid-spec-dropdown-wrap">
+              <button type="button" id="btn-video-grid-spec" class="btn btn-sm btn-grid-spec" title="更改视频软件卡片行数和排数规格">
+                <span>📐</span>
+                <span id="video-grid-spec-btn-label">行排规格</span>
+              </button>
+              <div id="video-grid-spec-popover" class="grid-spec-popover align-right">
+                <div class="grid-spec-header">
+                  <div class="grid-spec-title">📐 视频软件卡片行排规格</div>
+                  <button type="button" id="btn-video-grid-spec-close" class="grid-spec-close-btn" aria-label="关闭">✕</button>
+                </div>
+                <div class="grid-spec-body">
+                  <p class="grid-spec-desc">独立设置视频软件卡片的行数与排数（行为竖向、排为横向）：</p>
+                  <div class="grid-spec-fields">
+                    <div class="grid-spec-field">
+                      <label for="input-video-card-cols" class="grid-spec-field-label">横向排数：</label>
+                      <div class="grid-spec-input-box">
+                        <input type="number" id="input-video-card-cols" min="1" max="10" step="1">
+                        <span class="grid-spec-unit">排 (横向)</span>
+                      </div>
+                    </div>
+                    <div class="grid-spec-field">
+                      <label for="input-video-card-rows" class="grid-spec-field-label">竖向行数：</label>
+                      <div class="grid-spec-input-box">
+                        <input type="number" id="input-video-card-rows" min="0" step="1">
+                        <span class="grid-spec-unit">行 (竖向)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid-spec-hint">* 行数设为 0 或留空表示显示全部卡片；仅作用于视频软件页面。</div>
+                  <div class="grid-spec-summary" id="video-grid-spec-summary"></div>
+                </div>
+                <div class="grid-spec-footer">
+                  <button type="button" id="btn-video-grid-spec-reset" class="btn btn-sm">恢复默认</button>
+                  <button type="button" id="btn-video-grid-spec-save" class="btn btn-sm btn-primary">保存规格</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="form-group" style="margin-bottom: 12px;">
             <label class="form-label">专区标题（对应主站右侧底部按钮名称）：</label>
             <input type="text" id="ok-title-input" class="form-control" placeholder="TVBox">
@@ -2993,6 +3037,7 @@
       'use strict';
 
       // 全局状态管理
+      const DEFAULT_VIDEO_CARD_LAYOUT = { rows: 0, cols: 5 };
       let cmsData = {
         updatedAt: '',
         sites: [],
@@ -3247,6 +3292,7 @@
         if (!cmsData.embyCardLayout) {
           cmsData.embyCardLayout = { rows: 3, cols: 5 };
         }
+        cmsData.videoCardLayout ??= { ...DEFAULT_VIDEO_CARD_LAYOUT };
         renderSiteList();
         renderEmbyAndOkForms();
         renderPopupVideosList();
@@ -3259,6 +3305,7 @@
         if (window.refreshEmbyGridSpecUI) {
           window.refreshEmbyGridSpecUI();
         }
+        window.refreshVideoGridSpecUI?.();
       }
 
       function updateCountBadges() {
@@ -3453,7 +3500,16 @@
         renderSiteList();
       });
 
-      // 2.1 行排规格下拉组件交互（站点库 & Emby服 复用同一套配置逻辑）
+      // 2.1 行排规格下拉组件交互（站点库、Emby服和视频软件共用）
+      function readGridLayout(inputRows, inputCols, defaultCols) {
+        const rows = parseInt(inputRows.value, 10);
+        const cols = parseInt(inputCols.value, 10);
+        return {
+          rows: isNaN(rows) || rows < 0 ? 0 : rows,
+          cols: isNaN(cols) || cols < 1 ? defaultCols : Math.min(cols, 10)
+        };
+      }
+
       function setupGridSpecWidget(opts) {
         const wrap = document.getElementById(opts.wrapId);
         const btnToggle = document.getElementById(opts.btnToggleId);
@@ -3552,11 +3608,8 @@
         }
 
         const onInputChange = () => {
-          const c = parseInt(inputCols.value, 10);
-          const r = parseInt(inputRows.value, 10);
-          const validCols = isNaN(c) || c < 1 ? opts.defaultLayout.cols : Math.min(c, 10);
-          const validRows = isNaN(r) || r < 0 ? 0 : r;
-          updateSummaryAndChips(validCols, validRows);
+          const { cols, rows } = readGridLayout(inputRows, inputCols, opts.defaultLayout.cols);
+          updateSummaryAndChips(cols, rows);
         };
 
         if (inputRows) inputRows.addEventListener('input', onInputChange);
@@ -3585,15 +3638,9 @@
         if (btnSave) {
           btnSave.addEventListener('click', async (e) => {
             e.stopPropagation();
-            const c = parseInt(inputCols.value, 10);
-            const r = parseInt(inputRows.value, 10);
-            const validCols = isNaN(c) || c < 1 ? opts.defaultLayout.cols : Math.min(c, 10);
-            const validRows = isNaN(r) || r < 0 ? 0 : r;
-
-            cmsData[opts.dataKey] = {
-              rows: validRows,
-              cols: validCols
-            };
+            const layout = readGridLayout(inputRows, inputCols, opts.defaultLayout.cols);
+            const { cols: validCols, rows: validRows } = layout;
+            cmsData[opts.dataKey] = layout;
 
             updateSummaryAndChips(validCols, validRows);
             updateBtnLabel(validCols, validRows);
@@ -3657,6 +3704,24 @@
         defaultLayout: { rows: 3, cols: 5 },
         targetNoun: 'Emby服',
         toastPrefix: 'Emby服'
+      });
+
+      window.refreshVideoGridSpecUI = setupGridSpecWidget({
+        wrapId: 'video-grid-spec-dropdown-wrap',
+        btnToggleId: 'btn-video-grid-spec',
+        popoverId: 'video-grid-spec-popover',
+        btnCloseId: 'btn-video-grid-spec-close',
+        inputRowsId: 'input-video-card-rows',
+        inputColsId: 'input-video-card-cols',
+        btnResetId: 'btn-video-grid-spec-reset',
+        btnSaveId: 'btn-video-grid-spec-save',
+        summaryId: 'video-grid-spec-summary',
+        btnLabelId: 'video-grid-spec-btn-label',
+        containerSelector: '#video-config-card',
+        dataKey: 'videoCardLayout',
+        defaultLayout: DEFAULT_VIDEO_CARD_LAYOUT,
+        targetNoun: '视频软件',
+        toastPrefix: '视频软件'
       });
 
       // 卡片行内部事件委托 (隐藏/编辑/删除)
@@ -3865,7 +3930,8 @@
         if (resRows && resRows.length > 0) {
           cmsData.ok.resources = Array.from(resRows).map(row => ({
             name: (row.querySelector('.input-name')?.value || '').trim(),
-            url: (row.querySelector('.input-url')?.value || '').trim()
+            url: (row.querySelector('.input-url')?.value || '').trim(),
+            backup_url: (row.querySelector('.input-backup-url')?.value || '').trim()
           }));
         }
 
@@ -3989,6 +4055,7 @@
                 <button class="btn btn-sm" onclick="moveOkResource(${i}, 1)" ${i === list.length - 1 ? 'disabled' : ''} title="下移">↓</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteOkResource(${i})" title="删除">✕</button>
               </div>
+              <input type="url" class="form-control input-backup-url" placeholder="备份网址（可选）" aria-label="备份网址" value="${escapeAttr(itemData.backup_url || '')}" oninput="updateOkResource(${i}, 'backup_url', this.value)">
             `;
             c.appendChild(row);
           });
@@ -5176,6 +5243,12 @@
             rows: isNaN(r) || r < 0 ? 0 : r,
             cols: isNaN(c) || c < 1 ? 5 : Math.min(c, 10)
           };
+        }
+
+        const videoRowsInput = document.getElementById('input-video-card-rows');
+        const videoColsInput = document.getElementById('input-video-card-cols');
+        if (videoRowsInput && videoColsInput) {
+          cmsData.videoCardLayout = readGridLayout(videoRowsInput, videoColsInput, DEFAULT_VIDEO_CARD_LAYOUT.cols);
         }
 
         // 获取当前 PAT (优先读取页面输入框中的即时值，若页面没有输入框则回退至 localStorage)

@@ -33,6 +33,7 @@ export interface EmbySection {
 export interface OkItem {
   name: string;
   url: string;
+  backup_url?: string;
 }
 
 export interface OkSection {
@@ -126,6 +127,8 @@ export const DEFAULT_EMBY_CARD_LAYOUT: CardLayout = {
   cols: 4
 };
 export const EMBY_CARD_LAYOUT: CardLayout = (sitesData as any).embyCardLayout || DEFAULT_EMBY_CARD_LAYOUT;
+export const DEFAULT_VIDEO_CARD_LAYOUT: CardLayout = { rows: 0, cols: 5 };
+export const VIDEO_CARD_LAYOUT: CardLayout = (sitesData as { videoCardLayout?: CardLayout }).videoCardLayout || DEFAULT_VIDEO_CARD_LAYOUT;
 
 export const POPUP_CONFIG: PopupConfig = (sitesData as any).popup || {
   cycleStartTime: 1729887354000,

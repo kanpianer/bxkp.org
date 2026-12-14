@@ -643,26 +643,66 @@
     "resources": [
       {
         "name": "Nuvio 官网",
-        "url": "https://nuvio.tv"
+        "url": "https://nuvio.tv",
+        "backup_url": ""
       },
       {
-        "name": "Nuvio 插件商店",
-        "url": "https://nuvio-plugin-library.vercel.app"
+        "name": "Nuvio 插件",
+        "url": "https://nuviohub.pages.dev",
+        "backup_url": "https://nuvio-plugin-library.vercel.app"
       },
       {
-        "name": "TVBox(FongMi版)",
-        "url": "https://github.com/FongMi/Release/releases"
+        "name": "TVBox「FongMi」",
+        "url": "https://github.com/FongMi/Release/releases",
+        "backup_url": ""
       },
       {
-        "name": "TVB/影視(OK) 电报频道",
-        "url": "https://t.me/tvb_ys"
+        "name": "TVBoxOSC",
+        "url": "https://github.com/j4Uq/TVBoxOSC",
+        "backup_url": ""
       },
       {
-        "name": "OK影视各种客户端和配置接口",
-        "url": "https://github.com/qist/tvbox"
+        "name": "饭太硬「接口」",
+        "url": "https://www.饭太硬.cc",
+        "backup_url": "https://www.饭太硬.net"
+      },
+      {
+        "name": "TVBox配置接口",
+        "url": "https://github.com/qist/tvbox",
+        "backup_url": ""
+      },
+      {
+        "name": "TVB/影視「电报」",
+        "url": "https://t.me/tvb_ys",
+        "backup_url": ""
+      },
+      {
+        "name": "CloudStream",
+        "url": "https://github.com/recloudstream/cloudstream",
+        "backup_url": ""
+      },
+      {
+        "name": "CSWiki",
+        "url": "https://cloudstream.miraheze.org/wiki/List_of_extensions",
+        "backup_url": ""
+      },
+      {
+        "name": "VyseTV",
+        "url": "https://vysetv.cc",
+        "backup_url": "https://vysetv.cchttps://gitlab.com/ayman707-ux/vysetv"
+      },
+      {
+        "name": "Vyla",
+        "url": "https://vyla.cc/products/home",
+        "backup_url": "https://gitlab.com/vyla-entertainment"
+      },
+      {
+        "name": "Fly Stream",
+        "url": "https://flystream.net",
+        "backup_url": "https://flystream.pk"
       }
     ],
-    "notice": "* TVBox 和 Nuvio 都是资源聚合的播放器，高清内容通常需要配合网盘VIP使用。"
+    "notice": "TVBox 和 Nuvio 都是资源聚合的播放器，TVBox高清内容通常需要配合网盘VIP使用。"
   },
   "faqs": [
     {
@@ -769,6 +809,10 @@
   "embyCardLayout": {
     "rows": 3,
     "cols": 2
+  },
+  "videoCardLayout": {
+    "rows": 3,
+    "cols": 4
   },
   "quickNav": {
     "icon": "/jkdh-icon.png",
