@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-16",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -124,8 +124,8 @@
     },
     {
       "name": "ShuttleTV",
-      "main_url": "https://shuttletv.su",
-      "backup_url": "https://shuttletv.pk/",
+      "main_url": "https://shuttletv.pk",
+      "backup_url": "https://shuttletv.ga/",
       "tags": [
         "在线"
       ],
@@ -527,7 +527,7 @@
       },
       {
         "name": "终点站「要蹲」",
-        "url": "https://...https://embywiki.911997.xyz/EmbyPublic/",
+        "url": "https://embywiki.911997.xyz/EmbyPublic/",
         "tg_url": "https://t.me/EmbyPublicBot"
       }
     ],
