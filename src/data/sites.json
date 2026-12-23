@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-23",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -652,9 +652,24 @@
         "backup_url": "https://nuvio-plugin-library.vercel.app"
       },
       {
-        "name": "TVBox「FongMi」",
-        "url": "https://github.com/FongMi/Release/releases",
-        "backup_url": ""
+        "name": "Dawnshelf",
+        "url": "https://dawnshelf.dpdns.org",
+        "backup_url": "https://www.threads.com/@dawnshelfbd"
+      },
+      {
+        "name": "VyseTV",
+        "url": "https://vysetv.cc",
+        "backup_url": "https://vysetv.cchttps://gitlab.com/ayman707-ux/vysetv"
+      },
+      {
+        "name": "Vyla",
+        "url": "https://vyla.cc/products/home",
+        "backup_url": "https://gitlab.com/vyla-entertainment"
+      },
+      {
+        "name": "Fly Stream",
+        "url": "https://flystream.net",
+        "backup_url": "https://flystream.pk"
       },
       {
         "name": "TVBoxOSC",
@@ -662,14 +677,14 @@
         "backup_url": ""
       },
       {
+        "name": "TVBox「FongMi」",
+        "url": "https://github.com/FongMi/Release/releases",
+        "backup_url": ""
+      },
+      {
         "name": "饭太硬「接口」",
         "url": "https://www.饭太硬.cc",
         "backup_url": "https://www.饭太硬.net"
-      },
-      {
-        "name": "TVBox配置接口",
-        "url": "https://github.com/qist/tvbox",
-        "backup_url": ""
       },
       {
         "name": "TVB/影視「电报」",
@@ -687,19 +702,9 @@
         "backup_url": ""
       },
       {
-        "name": "VyseTV",
-        "url": "https://vysetv.cc",
-        "backup_url": "https://vysetv.cchttps://gitlab.com/ayman707-ux/vysetv"
-      },
-      {
-        "name": "Vyla",
-        "url": "https://vyla.cc/products/home",
-        "backup_url": "https://gitlab.com/vyla-entertainment"
-      },
-      {
-        "name": "Fly Stream",
-        "url": "https://flystream.net",
-        "backup_url": "https://flystream.pk"
+        "name": "TVBox配置接口",
+        "url": "https://github.com/qist/tvbox",
+        "backup_url": ""
       }
     ],
     "notice": "TVBox 和 Nuvio 都是资源聚合的播放器，TVBox高清内容通常需要配合网盘VIP使用。"
