@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-27",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -37,9 +37,9 @@
       "desc": "热门韩剧、国产剧与院线大片首发更新，多线路秒播，画质极佳"
     },
     {
-      "name": "七味",
+      "name": "七五",
       "main_url": "https://www.qmp4.com",
-      "backup_url": "https://www.qn63.com/",
+      "backup_url": "https://www.suigame.com/",
       "tags": [
         "网盘",
         "BT"
@@ -208,45 +208,15 @@
       "desc": "主流夸克与阿里网盘美剧韩剧电影搜剧利器"
     },
     {
-      "name": "爱盼",
-      "main_url": "https://www.aipan.me",
-      "backup_url": "",
+      "name": "万搜",
+      "main_url": "https://www.wansou.cc",
+      "backup_url": "hi@wansou.cc",
       "tags": [
+        "在线",
         "网盘"
       ],
       "isHidden": false,
-      "desc": "海量网盘影视资源聚合搜索"
-    },
-    {
-      "name": "4K-HDHub",
-      "main_url": "https://4khdhub.one",
-      "backup_url": "https://hdhub4u.hot",
-      "tags": [
-        "网盘",
-        "夸克"
-      ],
-      "isHidden": false,
-      "desc": "HDHub4u : The Best Free Site for Movie Lovers"
-    },
-    {
-      "name": "小云搜索",
-      "main_url": "https://dash.yunso.net",
-      "backup_url": "cs@yunso.net",
-      "tags": [
-        "网盘"
-      ],
-      "isHidden": false,
-      "desc": "云盘资源搜索神器"
-    },
-    {
-      "name": "XDMovies",
-      "main_url": "https://huh.xdmovies.wtf",
-      "backup_url": "https://xdmovies.com",
-      "tags": [
-        "网盘"
-      ],
-      "isHidden": false,
-      "desc": "丰富高清网盘资源精选"
+      "desc": "聚合主流网盘资源，一搜即得，搜你所想！  真免费、无广告、不赢利。为降低服务器压力限制每日次数，请合理使用！"
     },
     {
       "name": "SeedHub",
@@ -257,6 +227,26 @@
       ],
       "isHidden": false,
       "desc": "网盘资源快速搜索转存"
+    },
+    {
+      "name": "爱盼",
+      "main_url": "https://www.aipan.me",
+      "backup_url": "",
+      "tags": [
+        "网盘"
+      ],
+      "isHidden": false,
+      "desc": "海量网盘影视资源聚合搜索"
+    },
+    {
+      "name": "小云搜索",
+      "main_url": "https://dash.yunso.net",
+      "backup_url": "cs@yunso.net",
+      "tags": [
+        "网盘"
+      ],
+      "isHidden": false,
+      "desc": "云盘资源搜索神器"
     },
     {
       "name": "盘搜PanSou",
@@ -282,7 +272,7 @@
     {
       "name": "4k指南[原盘]",
       "main_url": "https://4kzn.com",
-      "backup_url": "",
+      "backup_url": "https://pd.qq.com/s/72w1k3hi4",
       "tags": [
         "网盘",
         "4K原盘",
@@ -313,15 +303,25 @@
       "desc": "专注阿里云盘不限速高清资源"
     },
     {
-      "name": "南方公园全集",
-      "main_url": "https://sp.tearemix.com/#s27",
-      "backup_url": "",
+      "name": "XDMovies",
+      "main_url": "https://huh.xdmovies.wtf",
+      "backup_url": "https://xdmovies.com",
       "tags": [
-        "网盘",
-        "专题剧集"
+        "网盘"
       ],
       "isHidden": false,
-      "desc": "南方公园全季高码率完整整理"
+      "desc": "丰富高清网盘资源精选"
+    },
+    {
+      "name": "4K-HDHub",
+      "main_url": "https://4khdhub.one",
+      "backup_url": "https://hdhub4u.hot",
+      "tags": [
+        "网盘",
+        "夸克"
+      ],
+      "isHidden": false,
+      "desc": "HDHub4u : The Best Free Site for Movie Lovers"
     },
     {
       "name": "ShowBox",
@@ -344,6 +344,17 @@
       ],
       "isHidden": false,
       "desc": "中文老牌影视BT与磁力下载论坛，画质压制上乘"
+    },
+    {
+      "name": "南方公园全集",
+      "main_url": "https://sp.tearemix.com/#s27",
+      "backup_url": "",
+      "tags": [
+        "网盘",
+        "专题剧集"
+      ],
+      "isHidden": true,
+      "desc": "南方公园全季高码率完整整理"
     },
     {
       "name": "磁力熊",
