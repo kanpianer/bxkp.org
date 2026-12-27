@@ -1,0 +1,11 @@
+node_modules/
+app.db
+app.db-shm
+app.db-wal
+.bun-cache/
+.space-build/
+.space-build-cvm/
+.space-build-cloudflare/
+audits/
+.harness/
+*.tsbuildinfo

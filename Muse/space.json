@@ -1,0 +1,8 @@
+{
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [],
+  "name": "bxkp网站监测",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "bxkp-org-wang-zhan-jian-ce"
+}

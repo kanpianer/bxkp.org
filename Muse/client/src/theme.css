@@ -1,0 +1,81 @@
+/* 与 bxkp.org 官网同款：霞鹜文楷 LXGW WenKai TC。@import 必须在最前。 */
+@import url('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+  --font-sans: "LXGW WenKai TC", "LXGW WenKai", serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light dark;
+  /* 宣纸与墨（取自 bxkp.org 官网配色） */
+  --bg: #f2eee2;
+  --surface: #fcfbf8;
+  --surface-alt: #efe9d8;
+  --text: #1f1f1f;
+  --dim: #71685a;
+  --border: #ddd5bf;
+  --accent: #9e2a2b;
+  --on-accent: #ffffff;
+  --accent-hover: #b93a3a;
+  --ok: #3e6b4f;
+  --warn: #a06a1c;
+  --down: #9e2a2b;
+  --radius: 16px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-alt);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171410;
+    --surface: #221e18;
+    --surface-alt: #2a251d;
+    --text: #ece5d3;
+    --dim: #a2987f;
+    --border: #3a342a;
+    --accent: #d97b74;
+    --on-accent: #2a1210;
+    --accent-hover: #e08a84;
+    --ok: #7fb08e;
+    --warn: #d9a75a;
+    --down: #e08a84;
+  }
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    /* 与官网相同的宣纸噪点纹理 */
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iNTAwIj48ZmlsdGVyIGlkPSJub2lzZSI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuNjUiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCcjbm9pc2UpIiBvcGFjaXR5PSIwLjA1Ii8+PC9zdmc+");
+    color: var(--text);
+  }
+
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+}
