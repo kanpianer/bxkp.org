@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-29",
   "sites": [
     {
       "name": "PPnix/中文",
@@ -165,7 +165,7 @@
     },
     {
       "name": "Movy",
-      "main_url": "https://www.movy.sx",
+      "main_url": "https://www.movy.sc",
       "backup_url": "https://www.movy.bz",
       "tags": [
         "在线"
@@ -212,7 +212,6 @@
       "main_url": "https://www.wansou.cc",
       "backup_url": "hi@wansou.cc",
       "tags": [
-        "在线",
         "网盘"
       ],
       "isHidden": false,
@@ -315,7 +314,7 @@
     {
       "name": "4K-HDHub",
       "main_url": "https://4khdhub.one",
-      "backup_url": "https://hdhub4u.hot",
+      "backup_url": "https://hdhub4u.md",
       "tags": [
         "网盘",
         "夸克"
@@ -493,7 +492,7 @@
     {
       "name": "LimeTorrents",
       "main_url": "https://www.limetorrents.asia",
-      "backup_url": "https://limetorrent.io",
+      "backup_url": "https://limetorrent.store",
       "tags": [
         "BT"
       ],
@@ -670,7 +669,7 @@
       {
         "name": "VyseTV",
         "url": "https://vysetv.cc",
-        "backup_url": "https://vysetv.cchttps://gitlab.com/ayman707-ux/vysetv"
+        "backup_url": "https://gitlab.com/ayman707-ux/vysetv"
       },
       {
         "name": "Vyla",
